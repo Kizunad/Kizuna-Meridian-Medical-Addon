@@ -56,7 +56,7 @@ public final class MedicalWear {
         // 只有静态入口。
     }
 
-    /** 物品登记之后调用：每个身上类型交给 BS3D 时由这里决定取下的提示和取下后回什么。 */
+    /** 物品登记之后调用：每个身上类型交给 BS3D 时由这里决定取下的提示；取下的一律消耗掉。 */
     static void register() {
         for (Remedy remedy : Remedy.wrapped()) {
             for (String partId : WRAP_PARTS) {
@@ -82,10 +82,8 @@ public final class MedicalWear {
 
         @Override
         public ItemStack takenOff(ItemStack worn) {
-            // 夹板的木板还能再用，拆下回背包一件；布条、绷带用过就没了（暂定，挂用户待定）。
-            return entry(worn).filter(entry -> entry.remedy() == Remedy.SPLINT)
-                    .map(entry -> new ItemStack(MedicalItems.item(Remedy.SPLINT)))
-                    .orElse(ItemStack.EMPTY);
+            // 用上身的都消耗掉，夹板也不回背包（用户 12-11 定）。
+            return ItemStack.EMPTY;
         }
     };
 

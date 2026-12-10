@@ -9,12 +9,21 @@ import net.minecraft.world.item.ItemStack;
 import static dev.kizuna.meridian.medical.SplintGameTest.expect;
 
 /**
- * 拒绝的几种情形：死了的身体治不了；读条中人死了不扣东西；越界的配置在游戏里同样拒绝启动。
+ * 拒绝的几种情形：死了的身体治不了；读条中人死了不扣东西；读满后没松手不拿拒绝提示盖掉结果；越界的配置在游戏里同样拒绝启动。
  */
 public final class RefusalGameTest {
     private static final int TIMEOUT = 600;
     private static final int CLOTH_USE_TICKS = 45;
     private static final int SETTLE_TICKS = 3;
+    /** 小腿断了不影响手，夹板读 4 秒；多等几 tick 让结算落地。 */
+    private static final int SPLINT_USE_TICKS = 82;
+    private static final int HELD_REPEAT_TICKS = 4;
+    private static final int HELD_REPEATS = 6;
+    private static final int LET_GO_TICKS = 15;
+    private static final String SHIN = "left_lower_leg";
+    private static final double SHIN_MAX = 18;
+    private static final String SPLINTED = "meridian_medical.message.splinted";
+    private static final String NO_BREAK = "meridian_medical.message.no_break";
     private static final int STACK_SIZE = 3;
     private static final double OVERKILL_HP = 1000;
     private static final BlockPos SPOT = new BlockPos(1, 2, 1);
@@ -42,6 +51,37 @@ public final class RefusalGameTest {
                     context.succeed();
                 });
             });
+        });
+    }
+
+    @GameTest(maxTicks = TIMEOUT)
+    public void holdingOnAfterTheSplintKeepsItsMessage(GameTestHelper context) {
+        // 上好夹板还按着右键：提示一直是「已上夹板」；松手以后再按，才提示没有断处。
+        MedicalTestPlayer patient = new MedicalTestPlayer(context, SPOT);
+        context.runAfterDelay(MedicalTestPlayer.SPAWN_GRACE_TICKS, () -> {
+            patient.hit(SHIN, SHIN_MAX);
+            context.runAfterDelay(SETTLE_TICKS, () -> {
+                patient.use(Remedy.SPLINT, STACK_SIZE);
+                context.runAfterDelay(SPLINT_USE_TICKS, () -> keepHolding(context, patient, HELD_REPEATS));
+            });
+        });
+    }
+
+    private static void keepHolding(GameTestHelper context, MedicalTestPlayer patient, int repeats) {
+        if (repeats > 0) {
+            patient.useAgain();
+            expect(context, patient.lastOverlay().equals(SPLINTED),
+                    "没松手时提示应当还是已上夹板，实际 " + patient.lastOverlay());
+            context.runAfterDelay(HELD_REPEAT_TICKS, () -> keepHolding(context, patient, repeats - 1));
+            return;
+        }
+        expect(context, patient.held(Remedy.SPLINT) == STACK_SIZE - 1, "按着不放不该多扣夹板");
+        context.runAfterDelay(LET_GO_TICKS, () -> {
+            patient.useAgain();
+            expect(context, patient.lastOverlay().equals(NO_BREAK),
+                    "松手以后再按应当提示没有断处，实际 " + patient.lastOverlay());
+            patient.close();
+            context.succeed();
         });
     }
 

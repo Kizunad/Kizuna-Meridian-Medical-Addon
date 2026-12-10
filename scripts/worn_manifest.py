@@ -64,7 +64,7 @@ def types():
 
 def manifest():
     lines = ["# 由 scripts/worn_manifest.py 生成，不要手改。身上的布条、绷带、夹板：只在身上，由医疗附属在治疗读满后穿上，",
-             "# 在 BS3D 的「脱掉」列表里取下（取下的提示和回什么见 MedicalWear）。", "version: 1"]
+             "# 在 BS3D 的「脱掉」列表里取下（取下的提示见 MedicalWear，取下的都消耗掉）。", "version: 1"]
     for t in types():
         lines += ["items {", f'  id: "meridian_medical:{t["path"]}"',
                   '  description_translation_key: "item.meridian_medical.worn.description"',

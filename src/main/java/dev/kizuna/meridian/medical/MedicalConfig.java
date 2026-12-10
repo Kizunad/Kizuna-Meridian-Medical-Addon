@@ -15,18 +15,19 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * meridian-medical.toml：每件包扎物的倍数、时长、读条，夹板的拉回比例、接骨时长和打回门槛，读条的走动容差，
+ * meridian-medical.toml：每件包扎物的倍数、时长、读条，夹板的拉回比例、接骨时长和打回门槛，读条的走动容差和手速范围，
  * 缠上、绑上以后多久才能取下。
  * 拼错的键、类型不对、越界的值一律拒绝启动，不悄悄落回初值。
  */
-public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, double moveTolerance, Wear wear) {
+public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, double moveTolerance, Pace pace,
+                            Wear wear) {
     public static final String FILE_NAME = "meridian-medical.toml";
     private static final String DEFAULT_RESOURCE = "/" + FILE_NAME;
     private static final Set<String> ROOT_KEYS = Set.of("dressing", "splint", "use", "wear");
     private static final Set<String> DRESSING_KEYS = Set.of("multiplier", "seconds", "use_seconds");
     private static final Set<String> SPLINT_KEYS = Set.of("use_seconds", "broken_ratio", "restore_ratio",
             "setting_seconds", "rebreak_hit_hp", "rebreak_fall_blocks");
-    private static final Set<String> USE_KEYS = Set.of("move_tolerance");
+    private static final Set<String> USE_KEYS = Set.of("move_tolerance", "pace_minimum", "pace_maximum");
     private static final Set<String> WEAR_KEYS = Set.of("dressing_seconds_per_hp", "splint_seconds_per_hp",
             "min_seconds", "max_seconds");
     private static final double MAX_SECONDS_PER_HP = 600;
@@ -37,6 +38,7 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
     private static final double MAX_REBREAK_HP = 1000;
     private static final double MAX_FALL_BLOCKS = 256;
     private static final double MAX_MOVE_TOLERANCE = 4;
+    private static final double MAX_PACE = 3;
     private static final int TICKS_PER_SECOND = 20;
 
     public MedicalConfig {
@@ -60,6 +62,10 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
                 throw new IllegalArgumentException("医疗配置 splint.broken_ratio 必须小于 splint.restore_ratio");
             }
         }
+    }
+
+    /** 手速夹在这个范围里，1 是常人无伤不累。 */
+    public record Pace(double minimum, double maximum) {
     }
 
     /**
@@ -87,6 +93,7 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
         }
     }
 
+    /** 常人无伤不累时的读条时长；实际时长按手速算，见 {@link TreatingPace#useTicks}。 */
     public int useTicks(Remedy remedy) {
         if (remedy == Remedy.SPLINT) {
             return splint.useTicks();
@@ -153,7 +160,10 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
                         MAX_SECONDS_PER_HP),
                 ticks("wear.min_seconds", number(wearTable, "min_seconds", "wear"), 1, MAX_SECONDS),
                 ticks("wear.max_seconds", number(wearTable, "max_seconds", "wear"), 1, MAX_SECONDS));
-        return new MedicalConfig(dressings, splint, number(use, "move_tolerance", "use"), wear);
+        // 下限 (0, 1]、上限 [1, 3]：常人的 1 总在范围里。
+        Pace pace = new Pace(within("use.pace_minimum", number(use, "pace_minimum", "use"), 0, 1),
+                closed("use.pace_maximum", number(use, "pace_maximum", "use"), 1, MAX_PACE));
+        return new MedicalConfig(dressings, splint, number(use, "move_tolerance", "use"), pace, wear);
     }
 
     private static TomlTable table(TomlTable parent, String key) {
@@ -202,6 +212,13 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
 
     private static double closedOpen(String name, double value, double inclusiveMinimum, double exclusiveMaximum) {
         if (!Double.isFinite(value) || value < inclusiveMinimum || value >= exclusiveMaximum) {
+            throw new IllegalArgumentException("医疗配置 " + name + " 越界：" + value);
+        }
+        return value;
+    }
+
+    private static double closed(String name, double value, double inclusiveMinimum, double inclusiveMaximum) {
+        if (!Double.isFinite(value) || value < inclusiveMinimum || value > inclusiveMaximum) {
             throw new IllegalArgumentException("医疗配置 " + name + " 越界：" + value);
         }
         return value;

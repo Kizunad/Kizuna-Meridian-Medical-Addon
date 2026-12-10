@@ -37,15 +37,15 @@ import static dev.kizuna.meridian.medical.SplintGameTest.expect;
 /**
  * 身上缠着、绑着的东西是 BS3D 的穿戴物：读满以后穿到身上，BS3D 的「脱掉」列表带着提前取下的提示和时刻；
  * 玩家从列表取下以后照取下结算（没到时候的包扎回血作废、夹板打回断；到时候的照算）；
- * 夹板绑不到穿着甲的那一段上，读条不开始也不扣东西；拆下的夹板回背包一件，布条、绷带用掉。
+ * 夹板绑不到穿着甲的那一段上，读条不开始也不扣东西；取下的夹板、布条、绷带都消耗掉，不回背包。
  * 存档、换维度都还在，死了不带走。
  */
 public final class WornGameTest {
     private static final int TIMEOUT = 900;
     private static final int SETTLE_TICKS = 3;
     private static final int SECOND_TICKS = 25;
-    /** 绷带读条 3 秒、夹板 4 秒，多等几 tick 让结算落地。 */
-    private static final int BANDAGE_USE_TICKS = 65;
+    /** 前臂伤了一半，手慢到四分之三：3 秒的绷带读 4 秒；腿伤不影响手，夹板照旧 4 秒。都多等几 tick 让结算落地。 */
+    private static final int BANDAGE_USE_TICKS = 85;
     private static final int SPLINT_USE_TICKS = 85;
     private static final BlockPos SPOT = new BlockPos(1, 2, 1);
     private static final String FOREARM = "right_forearm";
@@ -139,9 +139,7 @@ public final class WornGameTest {
                         context.runAfterDelay(SETTLE_TICKS, () -> {
                             expect(context, MedicalCare.stateOf(patient.player).worn().isEmpty(), "取下以后不该还有夹板");
                             expect(context, patient.hp(SHIN) >= hpBefore, "到时候拆夹板不该打回断");
-                            int splints = patient.player.getInventory().countItem(MedicalItems.item(Remedy.SPLINT));
-                            expect(context, splints == 1, "拆下的夹板应当回背包一件，实际 " + splints + " 件；身上还有 "
-                                    + wornId(patient, Remedy.SPLINT, SHIN).isPresent());
+                            expectSplintConsumed(context, patient);
                             finish(context, patient);
                         });
                     });
@@ -186,6 +184,7 @@ public final class WornGameTest {
                         CareState after = MedicalCare.stateOf(patient.player);
                         expect(context, after.worn().isEmpty(), "拆下以后不该还有夹板");
                         expect(context, after.setting().isEmpty(), "提前拆夹板应当作废接骨中");
+                        expectSplintConsumed(context, patient);
                         expect(context, patient.hp(SHIN) == 0, "提前拆夹板，小腿应当打回断，实际 HP " + patient.hp(SHIN));
                         finish(context, patient);
                     });
@@ -309,6 +308,13 @@ public final class WornGameTest {
         } catch (IOException failure) {
             throw new AssertionError(failure);
         }
+    }
+
+    private static void expectSplintConsumed(GameTestHelper context, MedicalTestPlayer patient) {
+        int splints = patient.player.getInventory().countItem(MedicalItems.item(Remedy.SPLINT));
+        expect(context, splints == 0 && wornStacksInInventory(patient) == 0,
+                "取下的夹板应当消耗掉，背包里却有 " + splints + " 件");
+        expect(context, wornId(patient, Remedy.SPLINT, SHIN).isEmpty(), "取下的夹板不该还在身上");
     }
 
     private static long wornStacksInInventory(MedicalTestPlayer patient) {

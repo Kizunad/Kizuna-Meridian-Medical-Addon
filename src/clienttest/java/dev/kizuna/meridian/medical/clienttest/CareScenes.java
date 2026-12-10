@@ -36,15 +36,20 @@ import java.util.stream.Stream;
 
 /**
  * 真客户端连拍：给自己绑夹板（断了的左大腿）、缠布条（伤了的右前臂），第三人称正面和第一人称各一段，
- * 每 4 tick 一张，交给 ffmpeg 拼 GIF；再拍创造栏的医疗页和暂停菜单里的外治图鉴。
+ * 每 4 tick 一张，交给 ffmpeg 拼 GIF；再拍创造栏的医疗页和暂停菜单里的医疗物品图鉴。
  */
 public final class CareScenes implements FabricClientGameTest {
     private static final int FRAME_TICKS = 4;
-    private static final int SPLINT_FRAMES = 22;
-    private static final int WRAP_FRAMES = 12;
+    private static final int SPLINT_FRAMES = 24;
+    /** 前臂伤了一半，手慢到四分之三：布条读 53 tick。 */
+    private static final int WRAP_FRAMES = 16;
     private static final int SETTLE_TICKS = 40;
     private static final int SPAWN_GRACE_TICKS = 80;
     private static final int ITEM_COUNT = 4;
+    /** 原版创造栏面板的尺寸，居中摆；格子坐标从面板左上角算。 */
+    private static final int CREATIVE_WIDTH = 195;
+    private static final int CREATIVE_HEIGHT = 136;
+    private static final int SLOT_CENTER = 8;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -78,6 +83,10 @@ public final class CareScenes implements FabricClientGameTest {
             context.runOnClient(CareScenes::showTab);
             context.waitTick();
             context.takeScreenshot(TestScreenshotOptions.of("medical-creative").disableCounterPrefix());
+            for (int slot = 0; slot < ITEM_COUNT; slot++) {
+                hover(context, slot);
+                context.takeScreenshot(TestScreenshotOptions.of("medical-tip-" + slot).disableCounterPrefix());
+            }
             context.runOnClient(client -> client.gui.setScreen(null));
 
             openGuide(context);
@@ -180,12 +189,25 @@ public final class CareScenes implements FabricClientGameTest {
         }
     }
 
+    /** 指针停到创造栏医疗页的第几格上，让物品说明显示出来。 */
+    private static void hover(ClientGameTestContext context, int index) {
+        double[] at = context.computeOnClient(client -> {
+            var screen = (CreativeModeInventoryScreen) client.gui.screen();
+            var slot = screen.getMenu().slots.get(index);
+            double scale = client.getWindow().getGuiScale();
+            return new double[] {((screen.width - CREATIVE_WIDTH) / 2 + slot.x + SLOT_CENTER) * scale,
+                    ((screen.height - CREATIVE_HEIGHT) / 2 + slot.y + SLOT_CENTER) * scale};
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.waitTicks(2);
+    }
+
     private static String guideTitle() {
         return Component.translatable("guide.meridian_medical.title").getString();
     }
 
     /**
-     * 从暂停菜单打开外治图鉴。只有本附属往暂停菜单加对话框时，图鉴自己占一个按钮；
+     * 从暂停菜单打开医疗物品图鉴。只有本附属往暂停菜单加对话框时，图鉴自己占一个按钮；
      * 别的附属也加了的话，原版把它们并进「自定义选项」，要先点进去再找图鉴。
      */
     private static void openGuide(ClientGameTestContext context) {
@@ -194,11 +216,11 @@ public final class CareScenes implements FabricClientGameTest {
         boolean guideOnPauseMenu = context.computeOnClient(client -> button(client, guideTitle()).isPresent());
         if (!guideOnPauseMenu) {
             context.runOnClient(client -> press(button(client, customOptionsTitle())
-                    .orElseThrow(() -> new AssertionError("暂停菜单里既没有外治图鉴，也没有自定义选项"))));
+                    .orElseThrow(() -> new AssertionError("暂停菜单里既没有医疗物品图鉴，也没有自定义选项"))));
             context.waitFor(client -> button(client, guideTitle()).isPresent());
         }
         context.runOnClient(client -> press(button(client, guideTitle())
-                .orElseThrow(() -> new AssertionError("找不到外治图鉴按钮"))));
+                .orElseThrow(() -> new AssertionError("找不到医疗物品图鉴按钮"))));
     }
 
     private static String customOptionsTitle() {

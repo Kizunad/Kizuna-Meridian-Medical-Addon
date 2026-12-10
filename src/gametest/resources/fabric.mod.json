@@ -8,7 +8,8 @@
       "dev.kizuna.meridian.medical.SplintGameTest",
       "dev.kizuna.meridian.medical.DressingGameTest",
       "dev.kizuna.meridian.medical.RefusalGameTest",
-      "dev.kizuna.meridian.medical.WornGameTest"
+      "dev.kizuna.meridian.medical.WornGameTest",
+      "dev.kizuna.meridian.medical.PaceGameTest"
     ]
   },
   "depends": {

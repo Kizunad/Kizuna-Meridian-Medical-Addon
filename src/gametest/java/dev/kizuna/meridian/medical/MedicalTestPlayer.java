@@ -3,12 +3,26 @@ package dev.kizuna.meridian.medical;
 import com.mojang.authlib.GameProfile;
 import dev.kizuna.meridian.healing.fabric.InjuryEffects;
 import dev.kizuna.meridian.healing.injury.InjurySign;
+import dev.kizuna.meridian.protocol.HealthHostProtobuf;
+import dev.kizuna.meridian.protocol.MeridianProtocol;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.BodySnapshot;
+import dev.kizuna.meridian.protocol.pb.HealthHostMessages.HealthHostRequest;
+import dev.kizuna.meridian.protocol.pb.HealthHostMessages.HealthHostResponse;
+import dev.kizuna.meridian.protocol.pb.MeridianMessages.BodyCommand;
+import dev.kizuna.meridian.protocol.pb.MeridianMessages.ExertTissue;
+import dev.kizuna.meridian.protocol.pb.MeridianMessages.ExertTissues;
+import dev.kizuna.meridian.protocol.pb.MeridianMessages.RequestEnvelope;
 import dev.kizuna.meridian.technique.fabric.testing.RecordingConnection;
 import dev.kizuna.meridian.technique.fabric.testing.TestPlayers;
 import dev.kizuna.meridian.vanilla.fabric.VanillaDamageFabric;
+import dev.kizuna.playeranimation.network.AnimationPackets;
+import dev.kizuna.playeranimation.protocol.pb.PlayerAnimationProtocol.PlayRequest;
+import com.google.protobuf.InvalidProtocolBufferException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +33,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -29,6 +44,8 @@ final class MedicalTestPlayer implements AutoCloseable {
     /** 玩家进服后 3 秒无敌（原版出生保护），伤害要等它过去。 */
     static final int SPAWN_GRACE_TICKS = 70;
     private static final int NAME_ID_LENGTH = 8;
+    private static final Set<String> ARM_PARTS = Set.of("left_upper_arm", "left_forearm", "left_hand",
+            "right_upper_arm", "right_forearm", "right_hand");
     private static final int NEXT_TICK = 1;
     final ServerPlayer player;
     private final RecordingConnection connection;
@@ -90,6 +107,76 @@ final class MedicalTestPlayer implements AutoCloseable {
         ItemStack stack = new ItemStack(MedicalItems.item(remedy), count);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         player.gameMode.useItem(player, player.level(), stack, InteractionHand.MAIN_HAND);
+    }
+
+    /** 两条手臂的每块肌肉一口气用掉一半耐力：疲劳到一半。 */
+    void tireArms() {
+        BodySnapshot body = body();
+        var loads = ExertTissues.newBuilder();
+        for (var tissue : body.getStructure().getTissuesList()) {
+            var capacity = tissue.getCapacity();
+            if (!ARM_PARTS.contains(tissue.getPartId()) || capacity.getBurstWatts() <= 0) {
+                continue;
+            }
+            double power = capacity.getBurstWatts() / 2;
+            loads.addLoads(ExertTissue.newBuilder().setTissueId(tissue.getId()).setForceNewtons(1)
+                    .setPowerWatts(power).setDurationSeconds(capacity.getEnduranceJoules() / 2 / power));
+        }
+        String id = UUID.randomUUID().toString();
+        RequestEnvelope envelope = RequestEnvelope.newBuilder().setProtocolVersion(MeridianProtocol.VERSION)
+                .setRequestId(id).setBodyCommand(BodyCommand.newBuilder().setBodyId(body.getId())
+                        .setExpectedRevision(body.getRevision()).setExertTissues(loads)).build();
+        HealthHostRequest request = HealthHostRequest.newBuilder().setProtocolVersion(1).setRequestId(id)
+                .setSubjectId(player.getStringUUID()).setExertion(envelope).build();
+        HealthHostResponse response = HealthHostProtobuf.decodeResponse(MedicalBody.inspect(player).orElseThrow()
+                .host().exchange(HealthHostProtobuf.encodeRequest(request)));
+        if (!response.hasBody()) {
+            throw new IllegalStateException("手臂做功被拒绝：" + response);
+        }
+    }
+
+    /** 手里的东西不换，再按一下右键：按住不松时客户端就是这样每 4 tick 重发一次。 */
+    void useAgain() {
+        player.gameMode.useItem(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+    }
+
+    /** 快捷栏上方最后一条提示的翻译键；没有过提示时是空串。 */
+    String lastOverlay() {
+        String key = "";
+        for (var packet : connection.packets()) {
+            if (packet instanceof ClientboundSystemChatPacket chat && chat.overlay()
+                    && chat.content().getContents() instanceof TranslatableContents text) {
+                key = text.getKey();
+            }
+        }
+        return key;
+    }
+
+    /** 最后一次发给客户端的这段动作的播放倍率；没放过时抛错。 */
+    float playRate(String animation) {
+        Float rate = null;
+        for (var packet : connection.packets()) {
+            if (packet instanceof ClientboundCustomPayloadPacket custom
+                    && custom.payload() instanceof AnimationPackets.Payload payload
+                    && payload.type() == AnimationPackets.PLAY) {
+                PlayRequest request = decode(payload);
+                if (request.getAnimationId().equals(animation)) {
+                    rate = request.hasPlaybackRate() ? request.getPlaybackRate() : 1f;
+                }
+            }
+        }
+        if (rate == null) {
+            throw new IllegalStateException("没放过动作 " + animation);
+        }
+        return rate;
+    }
+
+    private static PlayRequest decode(AnimationPackets.Payload payload) {
+        try {
+            return AnimationPackets.read(payload, PlayRequest.parser());
+        } catch (InvalidProtocolBufferException broken) {
+            throw new IllegalStateException("动作包解不开", broken);
+        }
     }
 
     int held(Remedy remedy) {

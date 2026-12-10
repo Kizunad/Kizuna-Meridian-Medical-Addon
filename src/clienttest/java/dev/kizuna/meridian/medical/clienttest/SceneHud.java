@@ -32,6 +32,11 @@ final class SceneHud {
         }
     }
 
+    /** 客户端的读条计时已经走完、服务端却还没停：进度条停在满格干等。 */
+    static boolean waitingOnFullBar(Minecraft client) {
+        return client.player.isUsingItem() && client.player.getUseItemRemainingTicks() <= 0;
+    }
+
     /** 客户端这一刻是否在读条。 */
     static boolean using(Minecraft client) {
         return client.player.isUsingItem();

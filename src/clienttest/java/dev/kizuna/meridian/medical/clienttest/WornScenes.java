@@ -46,8 +46,12 @@ public final class WornScenes implements FabricClientGameTest {
     private static final int FRAME_TICKS = 2;
     private static final int SPAWN_GRACE_TICKS = 80;
     private static final int SETTLE_TICKS = 20;
-    private static final int SPLINT_USE_TICKS = 90;
-    private static final int WRAP_USE_TICKS = 70;
+    /** 断了一条手臂给它上夹板：手速一半，读条 160 tick。截图本身也占约 2 tick，55 帧约 220 tick，够拍完收手。 */
+    private static final int ARM_SPLINT_TICKS = 110;
+    /** 进度条满格以后最多等服务端这么久；再久就是两边时长不一样。 */
+    private static final int FULL_BAR_LIMIT_TICKS = 10;
+    /** 手臂伤得越多读条越长，最慢的夹板 200 tick；等到这么久还没读完就是出错。 */
+    private static final int USE_LIMIT_TICKS = 260;
     private static final int WALK_FRAMES = 30;
     private static final int SWING_FRAMES = 24;
     private static final int SWING_EVERY_FRAMES = 3;
@@ -94,35 +98,35 @@ public final class WornScenes implements FabricClientGameTest {
             // 上夹板（左前臂，拍读条）、上夹板（左小腿）、缠绷带（右大腿、右前臂），再加左手夹板、右脚夹板、左脚绷带。
             host.runOnServer(server -> hurtAndHold(server, "left_forearm", 12, Remedy.SPLINT));
             context.waitTicks(SETTLE_TICKS);
-            recordUse(context, "worn-apply-arm-splint", SPLINT_USE_TICKS);
+            recordUse(context, "worn-apply-arm-splint", ARM_SPLINT_TICKS);
             host.runOnServer(server -> hurtAndHold(server, "left_lower_leg", 18, Remedy.SPLINT));
-            use(context, SPLINT_USE_TICKS);
+            use(context);
             // orch 12-10：第二批改过的颈绷带（要看得出绕脖子一圈）、胯绷带（看那截是不是真伸出身子）。
             // 包扎挑 HP 比例最低的一处，已包的伤口还算伤口；所以这两处放在别的绷带之前，各自是当时唯一的伤。每处打到比上一处更低的比例，绷带才落在新伤上。
             host.runOnServer(server -> woundAndHold(server, "neck", 0.7));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             host.runOnServer(server -> woundAndHold(server, "pelvis", 0.6));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             host.runOnServer(server -> woundAndHold(server, "right_thigh", 0.5));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             host.runOnServer(server -> woundAndHold(server, "right_forearm", 0.4));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             // orch 12-10：手夹板、脚夹板、脚绷带小而薄，近景里要能看出来。
             host.runOnServer(server -> breakAndHold(server, "left_hand", Remedy.SPLINT));
-            use(context, SPLINT_USE_TICKS);
+            use(context);
             host.runOnServer(server -> breakAndHold(server, "right_foot", Remedy.SPLINT));
-            use(context, SPLINT_USE_TICKS);
+            use(context);
             host.runOnServer(server -> woundAndHold(server, "left_foot", 0.3));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             // 第三批布条：头、胸、左上臂、右小腿各缠一处，和绷带并排看分不分得开（灰褐、两道、各打结）。
             host.runOnServer(server -> woundAndHold(server, "head", 0.25, Remedy.CLOTH_STRIP));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             host.runOnServer(server -> woundAndHold(server, "chest", 0.2, Remedy.CLOTH_STRIP));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             host.runOnServer(server -> woundAndHold(server, "left_upper_arm", 0.15, Remedy.CLOTH_STRIP));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             host.runOnServer(server -> woundAndHold(server, "right_lower_leg", 0.1, Remedy.CLOTH_STRIP));
-            use(context, WRAP_USE_TICKS);
+            use(context);
             host.runOnServer(server -> player(server).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
             report.append("身上：").append(worn(host)).append('\n');
 
@@ -187,7 +191,7 @@ public final class WornScenes implements FabricClientGameTest {
             }
             report.append("取完以后身上：").append(worn(host)).append('\n');
             context.runOnClient(client -> client.gui.setScreen(null));
-            // 取下的夹板会退回一副，落进空着的主手；最后一圈只看身体，手里清空。
+            // 最后一圈只看身体，手里清空。
             host.runOnServer(server -> player(server).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
             context.runOnClient(client -> {
                 client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
@@ -287,6 +291,7 @@ public final class WornScenes implements FabricClientGameTest {
         int before = context.computeOnClient(SceneHud::heldCount);
         boolean holding = true;
         boolean started = false;
+        int fullBarTicks = 0;
         context.getInput().holdKey(options -> options.keyUse);
         for (int frame = 0; frame * FRAME_TICKS < ticks; frame++) {
             shot(context, name, frame);
@@ -297,6 +302,7 @@ public final class WornScenes implements FabricClientGameTest {
                 boolean using = context.computeOnClient(SceneHud::using);
                 boolean ended = started && !using;
                 started |= using;
+                fullBarTicks += context.computeOnClient(SceneHud::waitingOnFullBar) ? 1 : 0;
                 if (holding && (ended || context.computeOnClient(SceneHud::heldCount) < before)) {
                     context.getInput().releaseKey(options -> options.keyUse);
                     holding = false;
@@ -306,13 +312,27 @@ public final class WornScenes implements FabricClientGameTest {
         if (holding) {
             context.getInput().releaseKey(options -> options.keyUse);
         }
+        if (fullBarTicks > FULL_BAR_LIMIT_TICKS) {
+            throw new AssertionError("进度条满了以后还等了 " + fullBarTicks + " tick 才读完");
+        }
         context.waitTicks(SETTLE_TICKS);
     }
 
-    private static void use(ClientGameTestContext context, int ticks) {
+    /** 按住右键读到读完为止：读条时长随手速变，不按固定时长松手。 */
+    private static void use(ClientGameTestContext context) {
+        boolean started = false;
+        boolean ended = false;
         context.getInput().holdKey(options -> options.keyUse);
-        context.waitTicks(ticks);
+        for (int tick = 0; tick < USE_LIMIT_TICKS && !ended; tick++) {
+            context.waitTick();
+            boolean using = context.computeOnClient(SceneHud::using);
+            ended = started && !using;
+            started |= using;
+        }
         context.getInput().releaseKey(options -> options.keyUse);
+        if (!ended) {
+            throw new AssertionError(started ? "读条一直没读完" : "按住右键没有开始读条");
+        }
         context.waitTicks(SETTLE_TICKS);
     }
 

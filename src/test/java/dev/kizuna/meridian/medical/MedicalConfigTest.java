@@ -26,6 +26,8 @@ public class MedicalConfigTest {
         assertEquals(7, config.splint().rebreakHitHp(), TOLERANCE);
         assertEquals(4, config.splint().rebreakFallBlocks(), TOLERANCE);
         assertEquals(0.3, config.moveTolerance(), TOLERANCE);
+        assertEquals(0.4, config.pace().minimum(), TOLERANCE);
+        assertEquals(1.5, config.pace().maximum(), TOLERANCE);
         assertEquals(40, config.useTicks(Remedy.CLOTH_STRIP));
         assertEquals(80, config.useTicks(Remedy.SPLINT));
         assertEquals(12, config.wear().dressingSecondsPerHp(), TOLERANCE);
@@ -64,6 +66,11 @@ public class MedicalConfigTest {
                 text.replace("use_seconds = 4.0", "use_seconds = 0.1"),
                 text.replace("move_tolerance = 0.3", "move_tolerance = nan"),
                 text.replace("move_tolerance = 0.3", "move_tolerance = \"far\""),
+                text.replace("pace_minimum = 0.4", "pace_minimum = 0.0"),
+                text.replace("pace_minimum = 0.4", "pace_minimum = 1.1"),
+                text.replace("pace_maximum = 1.5", "pace_maximum = 0.9"),
+                text.replace("pace_maximum = 1.5", "pace_maximum = 3.5"),
+                text.replace("pace_maximum", "pace_max"),
                 text.replace("rebreak_fall_blocks", "rebreak_fall_block"),
                 text.replace("[dressing.bandage]", "[dressing.gauze]"),
                 text + "\n[extra]\nkey = 1\n",

@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -40,23 +41,37 @@ public final class MedicalCare {
     public static final AttachmentType<CareState> CARE = AttachmentRegistry.create(MedicalMod.id("care"),
             builder -> builder.persistent(CareState.CODEC)
                     .syncWith(CareState.STREAM_CODEC, AttachmentSyncPredicate.all()));
+    /**
+     * 最近一次读条定下的时长，只同步给本人：手速在服务端量，客户端的进度条要按同一个时长走。
+     * 读条完了也留着，到下一次起手再换，免得收手那一刻进度条跳一下；不存档。
+     */
+    static final AttachmentType<Integer> USE_TICKS = AttachmentRegistry.create(MedicalMod.id("use_ticks"),
+            builder -> builder.syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.targetOnly()));
     private static final Logger LOGGER = LoggerFactory.getLogger(MedicalMod.MOD_ID);
     private static final int SECOND_TICKS = 20;
-    /** 读条中每隔这么久缠一下（出缠绕声），第一下在开始后半秒。 */
+    /** 读条中每隔这么久缠一下（出缠绕声），第一下在开始后半秒；这是常人的时刻，手慢了一起拉长。 */
     private static final int WRAP_INTERVAL_TICKS = 15;
     private static final int FIRST_WRAP_TICKS = 10;
     /** 动作剪辑原长：缠绕 2 秒，上夹板 3 秒；读条更长时按比例放慢（倍率只能放慢）。 */
     static final int WRAP_CLIP_TICKS = 40;
     static final int SPLINT_CLIP_TICKS = 60;
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    /** 按住右键时客户端每 4 tick 重发一次使用；隔得比这更久才算松手后重新按的（留出网络抖动）。 */
+    private static final int HELD_REPEAT_TICKS = 10;
+    /** 读满以后一直没松手的人：到这个时刻之前的拒绝不提示，免得盖掉「已上夹板」「包扎完成」。 */
+    private static final Map<UUID, Long> HELD_SINCE_FINISH = new HashMap<>();
     private static final List<Rebreak> PENDING_REBREAKS = new ArrayList<>();
 
     private MedicalCare() {
         // 只有静态接线。
     }
 
-    /** 一次读条：用的哪件、治哪一处、从哪儿开始、放的哪段动作。 */
-    record Session(Remedy remedy, String partId, Vec3 origin, String animation) {
+    /** 一次读条：用的哪件、治哪一处、从哪儿开始、放的哪段动作、按起手时的手速定下的时长。 */
+    record Session(Remedy remedy, String partId, Vec3 origin, String animation, int useTicks) {
+        /** 常人读条里的某个时刻，换到这一次读条里。 */
+        int scaled(int normalTicks) {
+            return Math.max(1, Math.round((float) normalTicks * useTicks / MedicalMod.config().useTicks(remedy)));
+        }
     }
 
     /** 接骨中挨了重击，下一 tick 打回零（不在一次伤害的结算中途再提交身体）。 */
@@ -80,7 +95,10 @@ public final class MedicalCare {
         });
         VanillaDamageFabric.registerDamageObserver(MedicalCare::onDamage);
         ServerTickEvents.END_SERVER_TICK.register(MedicalCare::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SESSIONS.remove(handler.player.getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            SESSIONS.remove(handler.player.getUUID());
+            HELD_SINCE_FINISH.remove(handler.player.getUUID());
+        });
     }
 
     static CareState care(LivingEntity entity) {
@@ -114,22 +132,48 @@ public final class MedicalCare {
         Optional<String> part = CareTargets.choose(remedy, bound.get().body(), injury, care(player), mainArmLeft,
                 brokenRatio);
         if (part.isEmpty()) {
-            player.sendOverlayMessage(Component.translatable(nothingToTreat(remedy)));
+            refuse(player, Component.translatable(nothingToTreat(remedy)));
             return false;
         }
         Optional<String> refusal = MedicalWear.refusal(player, remedy, part.get());
         if (refusal.isPresent()) {
             // 夹板要绑的那一段穿着甲：先卸甲再上，读条不开始、不扣东西。
-            player.sendOverlayMessage(Component.translatable("meridian_medical.message.armor_in_way",
+            refuse(player, Component.translatable("meridian_medical.message.armor_in_way",
                     partName(bound.get().body(), part.get())));
             return false;
         }
         String animation = MedicalAnimations.clip(remedy, CareTargets.region(part.get(), injury));
-        SESSIONS.put(player.getUUID(), new Session(remedy, part.get(), player.position(), animation));
+        // 手速只在起手时量一次：读条中途受伤会直接打断，不用重算。
+        int useTicks = TreatingPace.useTicks(MedicalMod.config().useTicks(remedy), MedicalAnimations.clipTicks(remedy),
+                TreatingPace.of(bound.get().body(), injury), MedicalMod.config().pace());
+        SESSIONS.put(player.getUUID(), new Session(remedy, part.get(), player.position(), animation, useTicks));
+        // 先同步时长再开始：客户端收到「正在使用」的那一刻就按它起算。
+        player.setAttached(USE_TICKS, useTicks);
         player.startUsingItem(hand);
-        MedicalAnimations.play(player, remedy, animation, MedicalMod.config().useTicks(remedy));
+        MedicalAnimations.play(player, remedy, animation, useTicks);
         MedicalSounds.play(player, openingSound(remedy));
         return true;
+    }
+
+    /** 提示为什么没开始；读满以后没松手引出来的重复使用不提示，并接着等到松手。 */
+    private static void refuse(ServerPlayer player, Component message) {
+        long now = player.level().getGameTime();
+        Long until = HELD_SINCE_FINISH.get(player.getUUID());
+        if (until != null && now < until) {
+            HELD_SINCE_FINISH.put(player.getUUID(), now + HELD_REPEAT_TICKS);
+            return;
+        }
+        HELD_SINCE_FINISH.remove(player.getUUID());
+        player.sendOverlayMessage(message);
+    }
+
+    /** 这名玩家这次读条的时长；没在用这件读条时是常人的时长。 */
+    static int useTicks(ServerPlayer player, Remedy remedy) {
+        Session session = SESSIONS.get(player.getUUID());
+        if (session == null || session.remedy() != remedy) {
+            return MedicalMod.config().useTicks(remedy);
+        }
+        return session.useTicks();
     }
 
     /** 读条中每 tick 一次：走动了就打断；到点出缠绕声。usedTicks 从 1 数起。 */
@@ -144,7 +188,8 @@ public final class MedicalCare {
             interrupt(player);
             return;
         }
-        if (usedTicks >= FIRST_WRAP_TICKS && (usedTicks - FIRST_WRAP_TICKS) % WRAP_INTERVAL_TICKS == 0) {
+        int sinceFirst = usedTicks - session.scaled(FIRST_WRAP_TICKS);
+        if (sinceFirst >= 0 && sinceFirst % session.scaled(WRAP_INTERVAL_TICKS) == 0) {
             MedicalSounds.play(player, MedicalSounds.WRAP);
         }
     }
@@ -155,6 +200,7 @@ public final class MedicalCare {
         if (session == null) {
             return false;
         }
+        HELD_SINCE_FINISH.put(player.getUUID(), player.level().getGameTime() + HELD_REPEAT_TICKS);
         // 读满就收动作：腿上那两段停在最后一帧（跪着缠），不收会一直跪着、举着手走路。
         MedicalAnimations.stop(player, session.animation());
         if (session.remedy() != remedy) {

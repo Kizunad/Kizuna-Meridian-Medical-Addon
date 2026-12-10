@@ -27,13 +27,14 @@ final class MedicalAnimations {
         };
     }
 
+    /** 这件外治物的动作剪辑原长。 */
+    static int clipTicks(Remedy remedy) {
+        return remedy.kind() == Remedy.Kind.SPLINT ? MedicalCare.SPLINT_CLIP_TICKS : MedicalCare.WRAP_CLIP_TICKS;
+    }
+
     static void play(ServerPlayer player, Remedy remedy, String clip, int useTicks) {
-        int clipTicks = MedicalCare.WRAP_CLIP_TICKS;
-        if (remedy.kind() == Remedy.Kind.SPLINT) {
-            clipTicks = MedicalCare.SPLINT_CLIP_TICKS;
-        }
         // PA 的播放倍率只能放慢 (0, 1]：读条比剪辑短时按原速播，读满时由 release 的 stop 收住。
-        float rate = Math.min(1f, (float) clipTicks / useTicks);
+        float rate = Math.min(1f, (float) clipTicks(remedy) / useTicks);
         ServerPlayerAnimations.playFrom(player, clip, player.level().getGameTime(), rate);
     }
 

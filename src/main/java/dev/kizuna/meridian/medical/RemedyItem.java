@@ -45,7 +45,11 @@ public final class RemedyItem extends Item {
 
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
-        return MedicalMod.config().useTicks(remedy);
+        // 时长由服务端按起手时的手速定，同步给本人画进度条；客户端不自己读满，只等服务端停。
+        if (entity instanceof ServerPlayer player) {
+            return MedicalCare.useTicks(player, remedy);
+        }
+        return entity.getAttachedOrElse(MedicalCare.USE_TICKS, MedicalMod.config().useTicks(remedy));
     }
 
     @Override
