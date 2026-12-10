@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "meridian_medical_gametest",
+  "version": "1.0.0",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "dev.kizuna.meridian.medical.SplintGameTest",
+      "dev.kizuna.meridian.medical.DressingGameTest",
+      "dev.kizuna.meridian.medical.RefusalGameTest",
+      "dev.kizuna.meridian.medical.WornGameTest"
+    ]
+  },
+  "depends": {
+    "meridian_medical": "*"
+  }
+}

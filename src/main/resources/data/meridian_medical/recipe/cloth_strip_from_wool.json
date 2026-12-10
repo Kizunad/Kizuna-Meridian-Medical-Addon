@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["#minecraft:wool"],
+  "result": {"id": "meridian_medical:cloth_strip", "count": 4}
+}

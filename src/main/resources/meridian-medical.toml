@@ -1,0 +1,47 @@
+# 医疗附属的数值。首次启动复制到 config/meridian-medical.toml；改了以后重启服务器。
+# 拼错的键、类型不对、越界的值会拒绝启动。
+
+# 包扎类（布条、绷带、金疮药）：只加快自然回血，不直接回血。
+# multiplier：这一处自然回血乘几，(1, 20]；seconds：管多久，[1, 3600]；use_seconds：读条多久，[0.5, 30]。
+[dressing.cloth_strip]
+multiplier = 2.0
+seconds = 90
+use_seconds = 2.0
+
+[dressing.bandage]
+multiplier = 3.0
+seconds = 150
+use_seconds = 3.0
+
+[dressing.wound_salve]
+multiplier = 4.0
+seconds = 240
+use_seconds = 3.0
+
+# 夹板：把断了的一处（腿和脚、骨盆、手臂、手）拉回上限的一部分，进入接骨中。
+[splint]
+use_seconds = 4.0
+# 算「断了」：HP 不高于上限的几成，[0, 1)，要小于 restore_ratio。归零的算；Human 睡醒自愈把归零的部位回到 5%，也还算断。
+broken_ratio = 0.05
+# 拉回上限的几成，(0, 1)。拉回后的肢体很脆：剩的 HP 被打光就又归零（普通怪一拳就可能），这是用户定的。
+restore_ratio = 0.10
+# 接骨多久，[1, 3600] 秒。接骨中这条肢体至少按「受伤」一档算，不自然回血；期满照常。
+setting_seconds = 300
+# 重击：单下打在这条肢体上的原始伤害（身体 HP，算上溢出）不少于这个数就打回归零，(0, 1000]。
+rebreak_hit_hp = 7.0
+# 摔落：从这么高以上摔下来、伤到接骨中的腿，就打回归零，(0, 256] 格。
+rebreak_fall_blocks = 4.0
+
+# 读条中离开起点超过这么远（格）就算走动、打断，(0, 4]。
+[use]
+move_tolerance = 0.3
+
+# 缠上、绑上以后多久才能取下（固定期）。到了以后自己取，包扎剩下的回血加成照算到期；
+# 没到时间也能取，但要先认后果：包扎的回血加成作废，夹板那一处重新断开。
+# 包扎：这一处缺的 HP × dressing_seconds_per_hp ÷ 回血倍数；夹板：接骨期满时这条肢体缺的 HP × splint_seconds_per_hp。
+# 每 HP 秒数 (0, 600]；结果夹在 [min_seconds, max_seconds] 之间，两个都在 [1, 3600] 秒，min 不大于 max。
+[wear]
+dressing_seconds_per_hp = 12.0
+splint_seconds_per_hp = 15.0
+min_seconds = 30
+max_seconds = 900

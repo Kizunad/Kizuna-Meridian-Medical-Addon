@@ -1,0 +1,102 @@
+{
+  "type": "minecraft:notice",
+  "title": {
+    "translate": "guide.meridian_medical.title"
+  },
+  "body": [
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:cloth_strip",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/cloth_strip"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.cloth_strip",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.cloth_strip.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:bandage",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/bandage"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.bandage",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.bandage.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:wound_salve",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/wound_salve"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.wound_salve",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.wound_salve.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:splint",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/splint"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.splint",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.splint.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.meridian_medical.usage"
+      }
+    }
+  ]
+}

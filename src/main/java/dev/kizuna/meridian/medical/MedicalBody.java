@@ -1,0 +1,119 @@
+package dev.kizuna.meridian.medical;
+
+import dev.kizuna.meridian.healing.fabric.HealingFabric;
+import dev.kizuna.meridian.protocol.HealthHostProtobuf;
+import dev.kizuna.meridian.protocol.MeridianProtocol;
+import dev.kizuna.meridian.protocol.pb.BodyMessages.BodySnapshot;
+import dev.kizuna.meridian.protocol.pb.BodyMessages.HealthTarget;
+import dev.kizuna.meridian.protocol.pb.HealthHostMessages.HealthHostRequest;
+import dev.kizuna.meridian.protocol.pb.HealthHostMessages.HealthHostResponse;
+import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageBody;
+import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageKind;
+import dev.kizuna.meridian.protocol.pb.HealthMessages.HealBody;
+import dev.kizuna.meridian.protocol.pb.HealthMessages.Healing;
+import dev.kizuna.meridian.protocol.pb.MeridianMessages.BodyCommand;
+import dev.kizuna.meridian.protocol.pb.MeridianMessages.RequestEnvelope;
+import dev.kizuna.meridian.server.BodyHealthHost;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * 经公开健康宿主（meridian_health_host）读身体、提交外治的两种健康命令，不碰 Human 的内部类。
+ * 夹板拉回是点名部位的 HealBody：框架本身收零 HP 部位的治疗，「零 HP 不受普通治疗」是原版治疗附属算剂量时的规矩。
+ * 打回零是点名部位、剂量等于当前 HP 的 DamageBody。都固定读取时的身体版本，失败不换宿主重发。
+ */
+final class MedicalBody {
+    static final String SPLINT_SOURCE = "meridian_medical:splint";
+    static final String REBREAK_SOURCE = "meridian_medical:rebreak";
+    private static final String REBREAK_TYPE = "meridian_medical:rebreak";
+    private static List<BodyHealthHost> hosts = List.of();
+
+    private MedicalBody() {
+        // 宿主在初始化时取一次。
+    }
+
+    static void bindHosts() {
+        // 缺宿主是装配错误：Human 必装，原版治疗附属启动时已经拦过。
+        hosts = List.copyOf(FabricLoader.getInstance().getEntrypoints("meridian_health_host", BodyHealthHost.class));
+        if (hosts.isEmpty()) {
+            throw new IllegalStateException("医疗附属找不到身体宿主 meridian_health_host");
+        }
+    }
+
+    /** 这个实体的身体；没有被任何宿主认领时为空。 */
+    static Optional<Bound> inspect(LivingEntity entity) {
+        String requestId = UUID.randomUUID().toString();
+        HealthHostRequest request = HealthHostRequest.newBuilder().setProtocolVersion(1).setRequestId(requestId)
+                .setSubjectId(entity.getStringUUID()).setInspect(true).build();
+        Bound found = null;
+        for (BodyHealthHost host : hosts) {
+            HealthHostResponse response = exchange(host, request);
+            if (response.hasUnbound()) {
+                continue;
+            }
+            if (found != null) {
+                throw new IllegalStateException("身体宿主重复认领：" + entity.getStringUUID());
+            }
+            found = new Bound(host, response.getBody());
+        }
+        return Optional.ofNullable(found);
+    }
+
+    /** 把这一处补到 targetHp（只补不扣）；返回提交后的身体，并让原版治疗附属按它重算血条和伤势。 */
+    static BodySnapshot restorePart(LivingEntity entity, Bound bound, String partId, double targetHp) {
+        double current = CareTargets.hp(bound.body()).get(partId);
+        HealBody heal = HealBody.newBuilder().setSourceId(SPLINT_SOURCE)
+                .addDoses(Healing.newBuilder().setTarget(HealthTarget.newBuilder().setPartId(partId))
+                        .setHp(targetHp - current)).build();
+        BodySnapshot updated = submit(entity, bound, BodyCommand.newBuilder().setHealBody(heal));
+        HealingFabric.sync(entity, updated);
+        return updated;
+    }
+
+    /** 把这一处剩的 HP 扣光（接骨中挨了重击）；返回提交后的身体。 */
+    static BodySnapshot breakPart(LivingEntity entity, Bound bound, String partId) {
+        double current = CareTargets.hp(bound.body()).get(partId);
+        DamageBody damage = DamageBody.newBuilder().setSourceId(REBREAK_SOURCE).setDamageHp(current)
+                .setHit(HealthTarget.newBuilder().setPartId(partId)).setDamageType(REBREAK_TYPE)
+                .setKind(DamageKind.BLUNT).build();
+        BodySnapshot updated = submit(entity, bound, BodyCommand.newBuilder().setDamageBody(damage));
+        HealingFabric.sync(entity, updated);
+        return updated;
+    }
+
+    private static BodySnapshot submit(LivingEntity entity, Bound bound, BodyCommand.Builder command) {
+        // 请求身份、身体身份和版本在读取后固定，宿主拒绝就是失败，不刷新版本重发。
+        String requestId = UUID.randomUUID().toString();
+        RequestEnvelope envelope = RequestEnvelope.newBuilder().setProtocolVersion(MeridianProtocol.VERSION)
+                .setRequestId(requestId).setBodyCommand(command.setBodyId(bound.body().getId())
+                        .setExpectedRevision(bound.body().getRevision())).build();
+        HealthHostRequest request = HealthHostRequest.newBuilder().setProtocolVersion(1).setRequestId(requestId)
+                .setSubjectId(entity.getStringUUID()).setEffect(envelope).build();
+        HealthHostResponse response = exchange(bound.host(), request);
+        if (!response.hasBody() || !response.getBody().getId().equals(bound.body().getId())) {
+            throw new IllegalStateException("身体宿主没有返回同一具身体：" + entity.getStringUUID());
+        }
+        return response.getBody();
+    }
+
+    private static HealthHostResponse exchange(BodyHealthHost host, HealthHostRequest request) {
+        // 宿主拒绝不当作未绑定，免得失败以后还扣了东西。
+        HealthHostResponse response = HealthHostProtobuf.decodeResponse(
+                host.exchange(HealthHostProtobuf.encodeRequest(request)));
+        if (!response.getRequestId().equals(request.getRequestId())) {
+            throw new IllegalStateException("身体宿主响应身份不匹配");
+        }
+        if (response.hasFailure()) {
+            throw new IllegalStateException("身体宿主拒绝：" + response.getFailure().getCode());
+        }
+        return response;
+    }
+
+    /** 读到的身体和认领它的宿主。 */
+    record Bound(BodyHealthHost host, BodySnapshot body) {
+    }
+}

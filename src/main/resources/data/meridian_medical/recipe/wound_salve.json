@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["meridian_medical:bandage", "#meridian_medical:salve_herbs"],
+  "result": {"id": "meridian_medical:wound_salve"}
+}

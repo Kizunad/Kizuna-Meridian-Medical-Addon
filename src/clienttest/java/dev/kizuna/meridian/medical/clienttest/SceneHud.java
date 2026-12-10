@@ -1,0 +1,39 @@
+package dev.kizuna.meridian.medical.clienttest;
+
+import net.minecraft.client.Minecraft;
+
+/** 场景录像开关 HUD；26.2 起 HUD 只有切换开关，没有直接设的字段。 */
+final class SceneHud {
+    private static final boolean KEEP_SENT_HISTORY = false;
+
+    private SceneHud() {
+    }
+
+    /** 开拍前清掉聊天栏：第一次受伤的说明、随身口袋的说明这些会盖住人物下半身。 */
+    static void clearChat(Minecraft client) {
+        client.gui.hud.getChat().clearMessages(KEEP_SENT_HISTORY);
+    }
+
+    /** 主手那一摞的个数；用掉一件就少一，拍读条时拿它判断这一下用完了没有。 */
+    static int heldCount(Minecraft client) {
+        return client.player.getMainHandItem().getCount();
+    }
+
+    static void show(Minecraft client) {
+        if (client.gui.hud.isHidden()) {
+            client.gui.hud.toggle();
+        }
+    }
+
+    /** 绕身和近景只拍人：关掉 HUD（第一人称镜头下也不再画手）。 */
+    static void hide(Minecraft client) {
+        if (!client.gui.hud.isHidden()) {
+            client.gui.hud.toggle();
+        }
+    }
+
+    /** 客户端这一刻是否在读条。 */
+    static boolean using(Minecraft client) {
+        return client.player.isUsingItem();
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["meridian_medical:cloth_strip", "meridian_medical:cloth_strip", "minecraft:leather"],
+  "result": {"id": "meridian_medical:bandage", "count": 2}
+}

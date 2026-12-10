@@ -1,0 +1,36 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+// 相邻仓库位置、产物路径与第三方版本都由 Framework 的工作区脚本提供（kizunaWorkspace、libs）。
+apply from: new File(rootDir.parentFile, 'Kizuna-Meridian-Mod-Framework/scripts/workspace.gradle')
+
+rootProject.name = 'kizuna-meridian-medical-addon'
+
+// 相邻仓库按 Framework 统一装配清单以源码组合。local.meridian 是框架的本地替换键，其余按各工程真实坐标替换。
+kizunaWorkspace.includeSource('framework', [server: 'local.meridian:server', client: 'local.meridian:client'])
+// 外治接口（自然回血加权、伤势档下限）和伤势配置在原版治疗附属。
+kizunaWorkspace.includeSource('vanilla-healing', [
+        fabric: 'dev.kizuna.meridian.healing:fabric',
+        server: 'dev.kizuna.meridian.healing:server'
+])
+// 接骨中的重击要看伤害附属的提交后通知。
+kizunaWorkspace.includeSource('vanilla-damage', [
+        fabric: 'dev.kizuna.meridian.vanilla:fabric',
+        server: 'dev.kizuna.meridian.vanilla:server'
+])
+// 外治动作由 PA 播放。
+kizunaWorkspace.includeSource('players-animation', ['': 'dev.kizuna:kizuna-players-animation'])
+// 身上的包扎、夹板画在人体附属的共用显示部件上（客户端编译期读）。
+kizunaWorkspace.includeSource('human', [
+        client: 'dev.kizuna.meridian.human:client',
+        server: 'dev.kizuna.meridian.human:server',
+        shared: 'dev.kizuna.meridian.human:shared',
+        fabric: 'dev.kizuna.meridian.human:fabric'
+])
+// 身上的包扎、夹板是 BS3D 的穿戴物（代穿、互斥层、接管取下），由 Gear 画。
+kizunaWorkspace.includeSource('bs3d', [server: 'dev.kizuna.backpack3d:server', client: 'dev.kizuna.backpack3d:client'])

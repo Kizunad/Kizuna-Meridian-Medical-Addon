@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "id": "meridian_medical",
+  "version": "${version}",
+  "name": "经脉 - 医疗",
+  "contact": {
+    "homepage": "https://github.com/Kizunad/Kizuna-Meridian-Medical-Addon",
+    "sources": "https://github.com/Kizunad/Kizuna-Meridian-Medical-Addon",
+    "issues": "https://github.com/Kizunad/Kizuna-Meridian-Medical-Addon/issues"
+  },
+  "description": "Cloth strips, bandages and wound salve speed up natural healing of a wounded part; a splint sets a broken limb.\n布条、绷带、金疮药让受伤的一处自然回血更快；夹板把断了的手脚接回来。",
+  "icon": "assets/meridian_medical/icon.png",
+  "authors": [
+    "Kizunad"
+  ],
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "environment": "*",
+  "depends": {
+    "java": ">=25",
+    "minecraft": "26.2",
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "meridian_vanilla_healing": "*",
+    "meridian_vanilla_damage": "*",
+    "meridian_human_host": "*",
+    "kizuna_players_animation": "*",
+    "backpack_storage_3d": "*",
+    "bs3d_gear": "*"
+  },
+  "entrypoints": {
+    "main": [
+      "dev.kizuna.meridian.medical.MedicalMod"
+    ],
+    "client": [
+      "dev.kizuna.meridian.medical.client.MedicalClient"
+    ]
+  },
+  "custom": {
+    "bs3d:item_registries": [
+      "bs3d/medical/worn.txtpb"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "remedy.tear": {
+    "subtitle": "subtitles.meridian_medical.remedy.tear",
+    "sounds": [{"name": "minecraft:entity.sheep.shear", "type": "event", "volume": 0.6, "pitch": 1.4}]
+  },
+  "remedy.wrap": {
+    "subtitle": "subtitles.meridian_medical.remedy.wrap",
+    "sounds": [{"name": "minecraft:item.armor.equip_leather", "type": "event", "volume": 0.45, "pitch": 1.25}]
+  },
+  "remedy.salve": {
+    "subtitle": "subtitles.meridian_medical.remedy.salve",
+    "sounds": [{"name": "minecraft:block.honey_block.slide", "type": "event", "volume": 0.6, "pitch": 1.3}]
+  },
+  "remedy.splint": {
+    "subtitle": "subtitles.meridian_medical.remedy.splint",
+    "sounds": [{"name": "minecraft:block.bamboo_wood.place", "type": "event", "volume": 0.8, "pitch": 1.1}]
+  },
+  "remedy.bone_set": {
+    "subtitle": "subtitles.meridian_medical.remedy.bone_set",
+    "sounds": [{"name": "minecraft:block.bone_block.break", "type": "event", "volume": 0.7, "pitch": 1.5}]
+  },
+  "remedy.unwrap": {
+    "subtitle": "subtitles.meridian_medical.remedy.unwrap",
+    "sounds": [{"name": "minecraft:block.wool.break", "type": "event", "volume": 0.5, "pitch": 1.3}]
+  },
+  "remedy.unsplint": {
+    "subtitle": "subtitles.meridian_medical.remedy.unsplint",
+    "sounds": [{"name": "minecraft:item.lead.untied", "type": "event", "volume": 0.7, "pitch": 0.9}]
+  }
+}
