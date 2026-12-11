@@ -41,4 +41,10 @@ final class SceneHud {
     static boolean using(Minecraft client) {
         return client.player.isUsingItem();
     }
+
+    /** 只跑一场时用 -PclienttestScene=care|worn|english；不给就全跑。 */
+    static boolean wanted(String scene) {
+        String only = System.getProperty("meridian_medical.clienttest.scene");
+        return only == null || only.equals(scene);
+    }
 }

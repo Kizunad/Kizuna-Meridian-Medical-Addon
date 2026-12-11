@@ -53,6 +53,9 @@ public final class CareScenes implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (!SceneHud.wanted("care")) {
+            return;
+        }
         try (var world = context.worldBuilder().create()) {
             var host = world.getServer();
             host.runCommand("time set noon");

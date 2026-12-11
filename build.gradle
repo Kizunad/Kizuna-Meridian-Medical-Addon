@@ -102,6 +102,9 @@ loom {
             runDir providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest')
             vmArg '-Dfabric.client.gametest'
             vmArg '-Dfabric.client.gametest.modid=meridian_medical_clienttest'
+            if (providers.gradleProperty('clienttestScene').isPresent()) {
+                vmArg "-Dmeridian_medical.clienttest.scene=${providers.gradleProperty('clienttestScene').get()}"
+            }
             programArgs '--width', '1280', '--height', '720'
         }
     }

@@ -1,14 +1,10 @@
 package dev.kizuna.meridian.medical;
 
+import dev.kizuna.meridian.config.TomlFile;
 import org.tomlj.Toml;
 import org.tomlj.TomlParseResult;
 import org.tomlj.TomlTable;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
@@ -17,7 +13,7 @@ import java.util.Set;
 /**
  * meridian-medical.toml：每件包扎物的倍数、时长、读条，夹板的拉回比例、接骨时长和打回门槛，读条的走动容差和手速范围，
  * 缠上、绑上以后多久才能取下。
- * 拼错的键、类型不对、越界的值一律拒绝启动，不悄悄落回初值。
+ * 旧文件缺的键启动时按随包默认补上并写回；拼错的键、类型不对、越界的值一律拒绝启动，不悄悄落回初值。
  */
 public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, double moveTolerance, Pace pace,
                             Wear wear) {
@@ -102,22 +98,12 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
     }
 
     public static MedicalConfig load(Path path) {
-        // 首次启动复制随包文件；之后只读，不覆盖服主改过的文件。
-        try {
-            if (!Files.exists(path)) {
-                Files.createDirectories(path.getParent());
-                try (InputStream bundled = MedicalConfig.class.getResourceAsStream(DEFAULT_RESOURCE)) {
-                    Files.copy(bundled, path);
-                }
-            }
-            return parse(Files.readString(path, StandardCharsets.UTF_8));
-        } catch (IOException failure) {
-            throw new UncheckedIOException("读不了医疗配置 " + path, failure);
-        }
+        // 首次启动复制随包文件；旧文件缺新版加的键时按随包默认补上，校验通过后写回，服主改过的值和注释不动。
+        return TomlFile.load(path, MedicalConfig.class, DEFAULT_RESOURCE, MedicalConfig::parse);
     }
 
     public static MedicalConfig parse(String text) {
-        // 读、校验键，再逐项取值；每一项都必须写。
+        // 读、校验键，再逐项取值；这里每一项都必须有，缺键由 load 先补。
         TomlParseResult toml = Toml.parse(text);
         if (toml.hasErrors()) {
             throw new IllegalArgumentException("医疗配置写法有错：" + toml.errors());

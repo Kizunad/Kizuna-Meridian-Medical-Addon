@@ -45,7 +45,7 @@ import java.util.TreeSet;
 public final class WornScenes implements FabricClientGameTest {
     private static final int FRAME_TICKS = 2;
     private static final int SPAWN_GRACE_TICKS = 80;
-    private static final int SETTLE_TICKS = 20;
+    static final int SETTLE_TICKS = 20;
     /** 断了一条手臂给它上夹板：手速一半，读条 160 tick。截图本身也占约 2 tick，55 帧约 220 tick，够拍完收手。 */
     private static final int ARM_SPLINT_TICKS = 110;
     /** 进度条满格以后最多等服务端这么久；再久就是两边时长不一样。 */
@@ -68,8 +68,10 @@ public final class WornScenes implements FabricClientGameTest {
     /** 再近一档：只看到腰以上，前臂的绷带、夹板占画面一大块。 */
     private static final double NEAR_CAMERA = 1.8;
     /** BS3D 已穿戴装备面板：左上角离视口 8，视口从顶上 42 起，每行 20，第 0 行是标题。 */
-    private static final double MENU_X = 60;
-    private static final int MENU_TOP = 42 + 8;
+    static final double MENU_X = 60;
+    /** 「脱掉」列表顶边：完整视图在页眉下面，简化视图贴着屏幕上沿。 */
+    static final int FULL_MENU_TOP = 42 + 8;
+    static final int SIMPLE_MENU_TOP = 8;
     private static final int MENU_ROW = 20;
     /** 第一下出提示，第二下取下。 */
     private static final int CONFIRM_CLICKS = 2;
@@ -82,7 +84,10 @@ public final class WornScenes implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        preferSimpleView();
+        if (!SceneHud.wanted("worn")) {
+            return;
+        }
+        context.runOnClient(WornScenes::preferSimpleView);
         try (var world = context.worldBuilder().create()) {
             var host = world.getServer();
             host.runCommand("time set noon");
@@ -172,7 +177,7 @@ public final class WornScenes implements FabricClientGameTest {
             });
             context.waitTicks(SETTLE_TICKS);
             shots(context, "worn-menu-locked");
-            context.runOnClient(client -> mouse(client, MENU_X, menuRowY(0), GLFW.GLFW_MOUSE_BUTTON_LEFT));
+            context.runOnClient(client -> mouse(client, MENU_X, menuRowY(FULL_MENU_TOP, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT));
             context.waitTicks(SETTLE_TICKS);
             shots(context, "worn-menu-warning");
             int before = wornCount(host);
@@ -183,7 +188,7 @@ public final class WornScenes implements FabricClientGameTest {
             shots(context, "worn-menu-ready");
             for (int taken = 0, clicks = 0; wornCount(host) > 0 && clicks < before * 2 + 2; clicks++) {
                 int left = wornCount(host);
-                context.runOnClient(client -> mouse(client, MENU_X, menuRowY(0), GLFW.GLFW_MOUSE_BUTTON_LEFT));
+                context.runOnClient(client -> mouse(client, MENU_X, menuRowY(FULL_MENU_TOP, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT));
                 context.waitTicks(SETTLE_TICKS);
                 if (wornCount(host) < left) {
                     shots(context, String.format("worn-menu-taken-%02d", taken++));
@@ -223,7 +228,7 @@ public final class WornScenes implements FabricClientGameTest {
         shots(context, "worn-simple-menu");
         int before = wornCount(host);
         for (int click = 0; click < CONFIRM_CLICKS && wornCount(host) == before; click++) {
-            context.runOnClient(client -> mouse(client, MENU_X, menuRowY(0), GLFW.GLFW_MOUSE_BUTTON_LEFT));
+            context.runOnClient(client -> mouse(client, MENU_X, menuRowY(SIMPLE_MENU_TOP, 0), GLFW.GLFW_MOUSE_BUTTON_LEFT));
             context.waitTicks(SETTLE_TICKS);
             shots(context, "worn-simple-click-" + click);
         }
@@ -234,7 +239,7 @@ public final class WornScenes implements FabricClientGameTest {
     }
 
     /** 沿人物区域的中线从上往下右键，点到人就开列表。 */
-    private static void openStationMenu(Minecraft client) {
+    static void openStationMenu(Minecraft client) {
         try {
             Object screen = client.gui.screen();
             Object panel = stationPanel(screen);
@@ -256,7 +261,7 @@ public final class WornScenes implements FabricClientGameTest {
         throw new AssertionError("简化视图上右键点不到人");
     }
 
-    private static void switchToFullView(Minecraft client) {
+    static void switchToFullView(Minecraft client) {
         try {
             Object panel = stationPanel(client.gui.screen());
             java.lang.reflect.Method change = panel.getClass().getDeclaredMethod("switchView");
@@ -319,7 +324,7 @@ public final class WornScenes implements FabricClientGameTest {
     }
 
     /** 按住右键读到读完为止：读条时长随手速变，不按固定时长松手。 */
-    private static void use(ClientGameTestContext context) {
+    static void use(ClientGameTestContext context) {
         boolean started = false;
         boolean ended = false;
         context.getInput().holdKey(options -> options.keyUse);
@@ -414,7 +419,7 @@ public final class WornScenes implements FabricClientGameTest {
         attribute.setBaseValue(attribute.getAttribute().value().getDefaultValue());
     }
 
-    private static void shots(ClientGameTestContext context, String name) {
+    static void shots(ClientGameTestContext context, String name) {
         for (int frame = 0; frame < SCREEN_FRAMES; frame++) {
             shot(context, name, frame);
             context.waitTicks(FRAME_TICKS);
@@ -426,7 +431,7 @@ public final class WornScenes implements FabricClientGameTest {
     }
 
     /** 三维页上胸甲部位投影范围里第一个真正命中胸口的像素（GUI 坐标）。 */
-    private static int[] figurePoint(Minecraft client) {
+    static int[] figurePoint(Minecraft client) {
         // 走反射：三维页的类继承自物品栏界面框架，测试编译路径上没有它，不为一处取坐标把整套界面框架拉进来。
         Object screen = client.gui.screen();
         if (screen == null || !screen.getClass().getName().equals("dev.kizuna.backpack3d.client.VolumeScreen")) {
@@ -453,12 +458,12 @@ public final class WornScenes implements FabricClientGameTest {
         throw new AssertionError("三维页上找不到人物胸口");
     }
 
-    private static double menuRowY(int row) {
-        return MENU_TOP + (row + 1) * MENU_ROW + MENU_ROW / 2.0;
+    static double menuRowY(int top, int row) {
+        return top + (row + 1) * MENU_ROW + MENU_ROW / 2.0;
     }
 
     /** 经过界面自己的按下和松开（BS3D 右键点人在松开时开菜单）。 */
-    private static void mouse(Minecraft client, double x, double y, int button) {
+    static void mouse(Minecraft client, double x, double y, int button) {
         var screen = client.gui.screen();
         if (screen == null) {
             throw new AssertionError("没有打开的界面可点");
@@ -468,7 +473,7 @@ public final class WornScenes implements FabricClientGameTest {
         screen.mouseReleased(event);
     }
 
-    private static int wornCount(TestServerContext host) {
+    static int wornCount(TestServerContext host) {
         return host.computeOnServer(server -> MedicalCare.stateOf(player(server)).worn().size());
     }
 
@@ -494,7 +499,7 @@ public final class WornScenes implements FabricClientGameTest {
     }
 
     /** 把一处打到上限的 ratio，再递上包扎物。包扎挑没包过的伤里比例最低的一处，所以一处接一处往低里打。 */
-    private static void woundAndHold(MinecraftServer server, String partId, double ratio) {
+    static void woundAndHold(MinecraftServer server, String partId, double ratio) {
         woundAndHold(server, partId, ratio, Remedy.BANDAGE);
     }
 
@@ -512,7 +517,7 @@ public final class WornScenes implements FabricClientGameTest {
     }
 
     /** 把一处打到归零（剂量取它现在的 HP），再递上外治物。 */
-    private static void breakAndHold(MinecraftServer server, String partId, Remedy remedy) {
+    static void breakAndHold(MinecraftServer server, String partId, Remedy remedy) {
         double hp = VanillaDamageFabric.inspectBody(player(server)).orElseThrow().getPartStatesList().stream()
                 .filter(part -> part.getId().equals(partId))
                 .findFirst()
@@ -535,18 +540,19 @@ public final class WornScenes implements FabricClientGameTest {
         MedicalCare.putState(player, state);
     }
 
-    private static ServerPlayer player(MinecraftServer server) {
+    static ServerPlayer player(MinecraftServer server) {
         return server.getPlayerList().getPlayers().getFirst();
     }
 
-    /** 开局写好 config/bs3d/view.toml：跑过的目录里可能留着上次换成的完整视图，这里一律从简化视图开始。 */
-    private static void preferSimpleView() {
-        Path file = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("bs3d/view.toml");
+    /** 一律从简化视图开始：跑过的目录、同一趟里先跑的场景都可能留下完整视图；偏好只在第一次用时读盘，所以走它自己的设置入口。 */
+    static void preferSimpleView(Minecraft client) {
         try {
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, "[view]\nbag = \"simple\"\n");
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            Object vanilla = Class.forName("dev.kizuna.bs3d.vanilla.client.VanillaClient").getMethod("instance").invoke(null);
+            Object volume = publicCall(vanilla, "volume");
+            Class<?> views = Class.forName("dev.kizuna.backpack3d.client.BagView");
+            volume.getClass().getMethod("bagView", views).invoke(volume, views.getField("SIMPLE").get(null));
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("换回简化视图失败", e);
         }
     }
 }

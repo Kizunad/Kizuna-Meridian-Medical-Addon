@@ -6,7 +6,8 @@
   "entrypoints": {
     "fabric-client-gametest": [
       "dev.kizuna.meridian.medical.clienttest.CareScenes",
-      "dev.kizuna.meridian.medical.clienttest.WornScenes"
+      "dev.kizuna.meridian.medical.clienttest.WornScenes",
+      "dev.kizuna.meridian.medical.clienttest.EnglishWarningScene"
     ]
   },
   "depends": {

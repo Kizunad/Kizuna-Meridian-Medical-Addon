@@ -25,7 +25,7 @@
 
 ## 配置
 
-`config/meridian-medical.toml`，首次启动由 `src/main/resources/meridian-medical.toml` 复制。改了重启服务器；拼错的键、类型不对、越界的值拒绝启动。
+`config/meridian-medical.toml`，首次启动由 `src/main/resources/meridian-medical.toml` 复制。改了重启服务器。升级后旧文件缺的键，启动时按默认值补上并写回，改过的值和注释不动，日志里列出补了哪些键；拼错的键、类型不对、越界的值拒绝启动。
 
 | 键 | 默认 | 范围 |
 |---|---|---|

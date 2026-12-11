@@ -1,17 +1,26 @@
 package dev.kizuna.meridian.medical;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
-/** 随包配置读得出任务书的起步数；拼错、越界、缺项一律拒绝启动。 */
+/** 随包配置读得出任务书的起步数；旧文件缺的键补默认并写回；拼错、越界一律拒绝启动，文件不动。 */
 public class MedicalConfigTest {
     private static final double TOLERANCE = 1e-12;
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
 
     @Test
     public void bundledConfigCarriesTheStartingNumbers() throws IOException {
@@ -83,6 +92,53 @@ public class MedicalConfigTest {
                 "this is = = not toml"}) {
             assertThrows(bad, IllegalArgumentException.class, () -> MedicalConfig.parse(bad));
         }
+    }
+
+    @Test
+    public void fileFromBeforeThePaceKeysLoadsAndIsCompletedOnDisk() throws IOException {
+        // 0.1.0 首版没有手速两个键；服主还改过走动容差、加过自己的注释。
+        Path file = write(beforePaceKeys().replace("move_tolerance = 0.3", "# 服主自己的注释\nmove_tolerance = 0.8"));
+        MedicalConfig config = MedicalConfig.load(file);
+        assertEquals(0.4, config.pace().minimum(), TOLERANCE);
+        assertEquals(1.5, config.pace().maximum(), TOLERANCE);
+        assertEquals(0.8, config.moveTolerance(), TOLERANCE);
+        String written = Files.readString(file);
+        assertTrue(written, written.contains("pace_minimum = 0.4"));
+        assertTrue(written, written.contains("pace_maximum = 1.5"));
+        assertTrue(written, written.contains("# 服主自己的注释\nmove_tolerance = 0.8"));
+        // 写回的文件本身就是全的，第二次启动不再改它。
+        assertEquals(config, MedicalConfig.parse(written));
+        MedicalConfig.load(file);
+        assertEquals(written, Files.readString(file));
+    }
+
+    @Test
+    public void badValueOrTypoInAnOldFileStillRefusesAndLeavesTheFileAlone() throws IOException {
+        for (String bad : new String[] {
+                beforePaceKeys().replace("move_tolerance = 0.3", "move_tolerance = 9.0"),
+                beforePaceKeys().replace("move_tolerance = 0.3", "move_tolerance = 0.3\npace_max = 1.5")}) {
+            Path file = write(bad);
+            assertThrows(bad, IllegalArgumentException.class, () -> MedicalConfig.load(file));
+            assertEquals(bad, Files.readString(file));
+        }
+    }
+
+    @Test
+    public void firstStartCopiesTheBundledFile() throws IOException {
+        Path file = folder.getRoot().toPath().resolve("config").resolve(MedicalConfig.FILE_NAME);
+        assertEquals(MedicalConfig.parse(bundled()), MedicalConfig.load(file));
+        assertEquals(bundled(), Files.readString(file));
+    }
+
+    private Path write(String text) throws IOException {
+        return Files.writeString(folder.newFolder().toPath().resolve(MedicalConfig.FILE_NAME), text);
+    }
+
+    private static String beforePaceKeys() throws IOException {
+        String text = bundled();
+        String old = text.replace("pace_minimum = 0.4\n", "").replace("pace_maximum = 1.5\n", "");
+        assertNotEquals(text, old);
+        return old;
     }
 
     private static void assertDressing(MedicalConfig config, Remedy remedy, double multiplier, int seconds,
