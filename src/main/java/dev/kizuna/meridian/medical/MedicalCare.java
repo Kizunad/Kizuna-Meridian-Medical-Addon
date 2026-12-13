@@ -327,8 +327,6 @@ public final class MedicalCare {
             }
             // 每秒对一次身上：死了开着保留物品栏时状态清了、身上那几件还在，这里卸掉。
             MedicalWear.sync(player, care(player));
-            // 断了没上夹板的手臂甩、腿跛：每秒按身体重算一次。
-            BrokenLimbs.refresh(player);
         }
     }
 

@@ -132,7 +132,7 @@ public final class CareTargets {
         return Optional.empty();
     }
 
-    static boolean broken(double hp, double maximum, double brokenRatio) {
+    private static boolean broken(double hp, double maximum, double brokenRatio) {
         return hp >= 0 && hp <= maximum * brokenRatio;
     }
 

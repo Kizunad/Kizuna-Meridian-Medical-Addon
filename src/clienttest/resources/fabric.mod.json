@@ -7,16 +7,9 @@
     "fabric-client-gametest": [
       "dev.kizuna.meridian.medical.clienttest.CareScenes",
       "dev.kizuna.meridian.medical.clienttest.WornScenes",
-      "dev.kizuna.meridian.medical.clienttest.EnglishWarningScene",
-      "dev.kizuna.meridian.medical.clienttest.BrokenLimbScenes"
+      "dev.kizuna.meridian.medical.clienttest.EnglishWarningScene"
     ]
   },
-  "mixins": [
-    {
-      "config": "meridian_medical_clienttest.mixins.json",
-      "environment": "client"
-    }
-  ],
   "depends": {
     "meridian_medical": "*"
   }

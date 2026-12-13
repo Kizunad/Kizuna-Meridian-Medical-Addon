@@ -9,8 +9,7 @@
       "dev.kizuna.meridian.medical.DressingGameTest",
       "dev.kizuna.meridian.medical.RefusalGameTest",
       "dev.kizuna.meridian.medical.WornGameTest",
-      "dev.kizuna.meridian.medical.PaceGameTest",
-      "dev.kizuna.meridian.medical.BrokenLimbGameTest"
+      "dev.kizuna.meridian.medical.PaceGameTest"
     ]
   },
   "depends": {

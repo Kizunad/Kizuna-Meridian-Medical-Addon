@@ -35,12 +35,6 @@
       "dev.kizuna.meridian.medical.client.MedicalClient"
     ]
   },
-  "mixins": [
-    {
-      "config": "meridian_medical.client.mixins.json",
-      "environment": "client"
-    }
-  ],
   "custom": {
     "bs3d:item_registries": [
       "bs3d/medical/worn.txtpb"

@@ -12,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 医疗的客户端：
  * 读条（拿着外治物按住右键时，准星下面一根细条，进度只读本机「正在使用」的计时）；
- * 断了没上夹板的手臂甩、腿跛（{@link BrokenLimbMotion}）；
  * 身上缠着、绑着的东西是 BS3D 的穿戴物，由 Gear 画、在 BS3D 的「脱掉」列表里取下，这里不管。
  */
 public final class MedicalClient implements ClientModInitializer {
@@ -25,7 +24,6 @@ public final class MedicalClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         HudElementRegistry.addLast(MedicalMod.id("use_progress"), (graphics, deltaTracker) -> render(graphics));
-        BrokenLimbMotion.register();
     }
 
     private static void render(GuiGraphicsExtractor graphics) {

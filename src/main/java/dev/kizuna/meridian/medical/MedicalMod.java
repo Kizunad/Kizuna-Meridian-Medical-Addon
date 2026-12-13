@@ -17,7 +17,6 @@ public final class MedicalMod implements ModInitializer {
         MedicalBody.bindHosts();
         MedicalCare.register();
         MedicalWear.register();
-        BrokenLimbs.register();
     }
 
     public static MedicalConfig config() {
