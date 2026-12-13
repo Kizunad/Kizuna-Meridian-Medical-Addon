@@ -20,6 +20,7 @@ import dev.kizuna.meridian.vanilla.fabric.VanillaDamageFabric;
 import dev.kizuna.playeranimation.network.AnimationPackets;
 import dev.kizuna.playeranimation.protocol.pb.PlayerAnimationProtocol.PlayRequest;
 import com.google.protobuf.InvalidProtocolBufferException;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -51,11 +53,18 @@ final class MedicalTestPlayer implements AutoCloseable {
     private static final int NAME_ID_LENGTH = 8;
     private static final Set<String> ARM_PARTS = Set.of("left_upper_arm", "left_forearm", "left_hand",
             "right_upper_arm", "right_forearm", "right_hand");
-    private static final int NEXT_TICK = 1;
+    /**
+     * 测试连接不在服务端的连接列表里，没人替玩家调每 tick 的处理；服务端每个 tick 末尾替在场的测试玩家各调一次。
+     * 不用 GameTest 的 runAfterDelay 续排：它的排程表边遍历边插入会丢回调，玩家就悄悄停了。
+     */
+    private static final List<MedicalTestPlayer> LIVE = new ArrayList<>();
+
+    static {
+        ServerTickEvents.END_SERVER_TICK.register(server -> List.copyOf(LIVE).forEach(live -> live.player.doTick()));
+    }
+
     final ServerPlayer player;
     private final RecordingConnection connection;
-    private final GameTestHelper context;
-    private boolean closed;
 
     MedicalTestPlayer(GameTestHelper context, BlockPos spot) {
         this(context, spot, UUID.randomUUID());
@@ -63,7 +72,6 @@ final class MedicalTestPlayer implements AutoCloseable {
 
     /** 用指定身份登录：同一身份重登，Human 认领回原来那具身体（伤势照旧）。 */
     MedicalTestPlayer(GameTestHelper context, BlockPos spot, UUID playerId) {
-        this.context = context;
         var world = context.getLevel();
         var profile = new GameProfile(playerId, "med_" + playerId.toString().substring(0, NAME_ID_LENGTH));
         player = new ServerPlayer(world.getServer(), world, profile, ClientInformation.createDefault());
@@ -77,18 +85,7 @@ final class MedicalTestPlayer implements AutoCloseable {
         player.setNoGravity(true /* noGravity */);
         Vec3 position = Vec3.atBottomCenterOf(context.absolutePos(spot));
         player.teleportTo(position.x, position.y, position.z);
-        driveTick();
-    }
-
-    /** 测试连接不在服务端的连接列表里，没人替玩家调每 tick 的处理；这里每个游戏 tick 替他调一次。 */
-    private void driveTick() {
-        context.runAfterDelay(NEXT_TICK, () -> {
-            if (closed) {
-                return;
-            }
-            player.doTick();
-            driveTick();
-        });
+        LIVE.add(this);
     }
 
     BodySnapshot body() {
@@ -229,7 +226,7 @@ final class MedicalTestPlayer implements AutoCloseable {
 
     @Override
     public void close() {
-        closed = true;
+        LIVE.remove(this);
         // 真实断线入口让 Human 撤销认领、把玩家移出在线列表。
         connection.disconnectFromClient();
     }

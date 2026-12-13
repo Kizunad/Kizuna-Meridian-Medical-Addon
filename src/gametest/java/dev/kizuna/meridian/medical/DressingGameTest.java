@@ -3,8 +3,12 @@ package dev.kizuna.meridian.medical;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 
 import static dev.kizuna.meridian.medical.SplintGameTest.expect;
+
+import java.util.Objects;
 
 /**
  * 包扎：读满扣一件、记下这一处的加速；走动、挨打打断不扣；包着的一处不再挑，全包着就不读条；
@@ -12,6 +16,8 @@ import static dev.kizuna.meridian.medical.SplintGameTest.expect;
  */
 public final class DressingGameTest {
     private static final int TIMEOUT = 600;
+    private static final int CROWD_FILLERS = 94;
+    private static final int CROWD_WATCH_TICKS = 40;
     /** 布条读条 2 秒，多等几 tick。 */
     private static final int CLOTH_USE_TICKS = 45;
     private static final int BEFORE_INTERRUPT_TICKS = 5;
@@ -157,6 +163,25 @@ public final class DressingGameTest {
                 hungry.close();
                 context.succeed();
             });
+        });
+    }
+
+    @GameTest(maxTicks = TIMEOUT)
+    public void testPlayerKeepsTickingWhenSchedulerIsCrowded(GameTestHelper context) {
+        // GameTest 的排程表边遍历边插入会扩容出错（跳过、丢掉回调或直接崩服）：测试玩家的逐 tick 处理不能靠它续排。
+        // 占位回调把表填到扩容线（128 槽 × 0.75），排在用例结束之后，永远轮不到。
+        MedicalTestPlayer patient = new MedicalTestPlayer(context, SPOT);
+        patient.player.addEffect(new MobEffectInstance(MobEffects.SPEED, TIMEOUT));
+        for (int filler = 0; filler < CROWD_FILLERS; filler++) {
+            int slot = filler;
+            // 要捕获变量：不捕获的 lambda 是同一个实例，排程表按实例去重，占不满。
+            context.runAfterDelay(TIMEOUT - 1 - filler, () -> Objects.checkIndex(slot, CROWD_FILLERS));
+        }
+        context.runAfterDelay(CROWD_WATCH_TICKS, () -> {
+            int driven = TIMEOUT - patient.player.getEffect(MobEffects.SPEED).getDuration();
+            expect(context, Math.abs(driven - CROWD_WATCH_TICKS) <= 1,
+                    "测试玩家应当每个游戏 tick 处理一次：" + CROWD_WATCH_TICKS + " tick 里处理了 " + driven);
+            finish(context, patient);
         });
     }
 
