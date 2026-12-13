@@ -11,17 +11,22 @@ import dev.kizuna.meridian.protocol.pb.HealthHostMessages.HealthHostResponse;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.BodyCommand;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.ExertTissue;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.ExertTissues;
+import dev.kizuna.meridian.protocol.pb.MeridianMessages.FailureCode;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.RequestEnvelope;
+import dev.kizuna.meridian.server.BodyHealthHost;
 import dev.kizuna.meridian.technique.fabric.testing.RecordingConnection;
 import dev.kizuna.meridian.technique.fabric.testing.TestPlayers;
 import dev.kizuna.meridian.vanilla.fabric.VanillaDamageFabric;
 import dev.kizuna.playeranimation.network.AnimationPackets;
 import dev.kizuna.playeranimation.protocol.pb.PlayerAnimationProtocol.PlayRequest;
 import com.google.protobuf.InvalidProtocolBufferException;
+import net.fabricmc.fabric.impl.networking.RegistrationPayload;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
@@ -53,9 +58,13 @@ final class MedicalTestPlayer implements AutoCloseable {
     private boolean closed;
 
     MedicalTestPlayer(GameTestHelper context, BlockPos spot) {
+        this(context, spot, UUID.randomUUID());
+    }
+
+    /** 用指定身份登录：同一身份重登，Human 认领回原来那具身体（伤势照旧）。 */
+    MedicalTestPlayer(GameTestHelper context, BlockPos spot, UUID playerId) {
         this.context = context;
         var world = context.getLevel();
-        UUID playerId = UUID.randomUUID();
         var profile = new GameProfile(playerId, "med_" + playerId.toString().substring(0, NAME_ID_LENGTH));
         player = new ServerPlayer(world.getServer(), world, profile, ClientInformation.createDefault());
         // Human 每 tick 检查必装 UI 接收通道，缺了会暂停身体；PA 的播放、停止包也要有人收。
@@ -194,6 +203,28 @@ final class MedicalTestPlayer implements AutoCloseable {
             return -1;
         }
         return effect.getAmplifier();
+    }
+
+    /** 客户端撤掉必装的身体视图通道：Human 下一 tick 暂停这具身体，健康宿主对它回 BODY_PAUSED，直到重登。 */
+    void dropBodyView() {
+        var unregister = new RegistrationPayload(RegistrationPayload.UNREGISTER,
+                List.of(Identifier.parse("meridian:body_view")));
+        player.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(unregister));
+    }
+
+    /** 健康宿主对这具身体的 inspect 拒绝码；没被拒绝时为空。 */
+    java.util.Optional<FailureCode> inspectFailure() {
+        HealthHostRequest request = HealthHostRequest.newBuilder().setProtocolVersion(1)
+                .setRequestId(UUID.randomUUID().toString()).setSubjectId(player.getStringUUID()).setInspect(true)
+                .build();
+        for (var host : FabricLoader.getInstance().getEntrypoints("meridian_health_host", BodyHealthHost.class)) {
+            HealthHostResponse response = HealthHostProtobuf.decodeResponse(
+                    host.exchange(HealthHostProtobuf.encodeRequest(request)));
+            if (response.hasFailure()) {
+                return java.util.Optional.of(response.getFailure().getCode());
+            }
+        }
+        return java.util.Optional.empty();
     }
 
     @Override

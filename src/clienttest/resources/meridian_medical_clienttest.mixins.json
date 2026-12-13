@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.kizuna.meridian.medical.clienttest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "SideCameraMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

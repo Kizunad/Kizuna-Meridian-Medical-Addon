@@ -122,7 +122,13 @@ public final class MedicalCare {
 
     /** 右键开始读条；挑不出能治的地方就提示、不开始。返回是否开始了。 */
     static boolean start(ServerPlayer player, Remedy remedy, InteractionHand hand) {
-        Optional<MedicalBody.Bound> bound = MedicalBody.inspect(player);
+        Optional<MedicalBody.Bound> bound;
+        try {
+            bound = MedicalBody.inspect(player);
+        } catch (MedicalBody.Unavailable paused) {
+            // 身体被宿主暂停这类：不开始，宿主自己会提示怎么恢复。
+            return false;
+        }
         if (bound.isEmpty()) {
             return false;
         }
@@ -327,6 +333,8 @@ public final class MedicalCare {
             }
             // 每秒对一次身上：死了开着保留物品栏时状态清了、身上那几件还在，这里卸掉。
             MedicalWear.sync(player, care(player));
+            // 断了没上夹板的手臂甩、腿跛：每秒按身体重算一次。
+            BrokenLimbs.refresh(player);
         }
     }
 
@@ -361,7 +369,12 @@ public final class MedicalCare {
         List<String> lost = new ArrayList<>();
         Optional<MedicalBody.Bound> bound = Optional.empty();
         if (!state.setting().isEmpty()) {
-            bound = MedicalBody.inspect(player);
+            try {
+                bound = MedicalBody.inspect(player);
+            } catch (MedicalBody.Unavailable paused) {
+                // 宿主这会儿答不出：这一秒什么都不结（读不到 HP 会把接骨中的肢体误判成又断了），下一秒再来。
+                return;
+            }
         }
         Map<String, Double> hp = bound.map(found -> CareTargets.hp(found.body())).orElse(Map.of());
         for (var entry : state.setting().entrySet()) {

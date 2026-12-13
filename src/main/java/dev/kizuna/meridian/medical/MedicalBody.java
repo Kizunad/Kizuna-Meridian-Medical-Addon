@@ -12,13 +12,16 @@ import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageKind;
 import dev.kizuna.meridian.protocol.pb.HealthMessages.HealBody;
 import dev.kizuna.meridian.protocol.pb.HealthMessages.Healing;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.BodyCommand;
+import dev.kizuna.meridian.protocol.pb.MeridianMessages.FailureCode;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.RequestEnvelope;
 import dev.kizuna.meridian.server.BodyHealthHost;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.entity.LivingEntity;
 
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -30,6 +33,13 @@ final class MedicalBody {
     static final String SPLINT_SOURCE = "meridian_medical:splint";
     static final String REBREAK_SOURCE = "meridian_medical:rebreak";
     private static final String REBREAK_TYPE = "meridian_medical:rebreak";
+    /**
+     * 宿主「这会儿答不出」的拒绝：身体被暂停（含宿主自己结算出错后暂停的那一下）、死亡结算中、传输冻结、
+     * 时间待结清、版本刚被别人改过。每刻、每秒的自动流程碰到这些就跳过这一次，不当作编程错误。
+     */
+    private static final Set<FailureCode> UNAVAILABLE = EnumSet.of(FailureCode.BODY_PAUSED,
+            FailureCode.INTERNAL_ERROR, FailureCode.BODY_DEAD, FailureCode.TRANSPORT_FROZEN,
+            FailureCode.PENDING_TIME_EVENT, FailureCode.TIME_REQUIRES_SETTLEMENT, FailureCode.REVISION_CONFLICT);
     private static List<BodyHealthHost> hosts = List.of();
 
     private MedicalBody() {
@@ -108,9 +118,27 @@ final class MedicalBody {
             throw new IllegalStateException("身体宿主响应身份不匹配");
         }
         if (response.hasFailure()) {
-            throw new IllegalStateException("身体宿主拒绝：" + response.getFailure().getCode());
+            FailureCode code = response.getFailure().getCode();
+            if (UNAVAILABLE.contains(code)) {
+                throw new Unavailable(code);
+            }
+            throw new IllegalStateException("身体宿主拒绝：" + code);
         }
         return response;
+    }
+
+    /** 宿主这会儿答不出这具身体；调用方跳过这一次，下回再查。 */
+    static final class Unavailable extends RuntimeException {
+        private final FailureCode code;
+
+        Unavailable(FailureCode code) {
+            super("身体宿主暂时答不出：" + code, null, false, false);
+            this.code = code;
+        }
+
+        FailureCode code() {
+            return code;
+        }
     }
 
     /** 读到的身体和认领它的宿主。 */
