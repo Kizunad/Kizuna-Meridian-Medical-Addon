@@ -273,18 +273,18 @@ public final class WornScenes implements FabricClientGameTest {
     }
 
     // 下面几处走反射：原版背包页两侧的场景在 bs3d-Vanilla-Addon 里，测试编译路径上没有它。
-    private static Object stationPanel(Object screen) throws ReflectiveOperationException {
+    static Object stationPanel(Object screen) throws ReflectiveOperationException {
         return publicCall(screen, "stationPanel");
     }
 
-    private static Object publicCall(Object target, String method) throws ReflectiveOperationException {
+    static Object publicCall(Object target, String method) throws ReflectiveOperationException {
         if (target == null) {
             throw new AssertionError("没有可调用的对象：" + method);
         }
         return target.getClass().getMethod(method).invoke(target);
     }
 
-    private static Object field(Object target, String name) throws ReflectiveOperationException {
+    static Object field(Object target, String name) throws ReflectiveOperationException {
         java.lang.reflect.Field field = target.getClass().getDeclaredField(name);
         field.setAccessible(true);
         return field.get(target);
@@ -503,7 +503,7 @@ public final class WornScenes implements FabricClientGameTest {
         woundAndHold(server, partId, ratio, Remedy.BANDAGE);
     }
 
-    private static void woundAndHold(MinecraftServer server, String partId, double ratio, Remedy remedy) {
+    static void woundAndHold(MinecraftServer server, String partId, double ratio, Remedy remedy) {
         var part = VanillaDamageFabric.inspectBody(player(server)).orElseThrow().getStructure().getPartsList().stream()
                 .filter(definition -> definition.getId().equals(partId))
                 .findFirst()
