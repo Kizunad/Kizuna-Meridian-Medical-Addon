@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "meridian_medical:cloth_strip",
+    "meridian_medical:bandage",
+    "meridian_medical:wound_salve",
+    "meridian_medical:splint"
+  ]
+}
