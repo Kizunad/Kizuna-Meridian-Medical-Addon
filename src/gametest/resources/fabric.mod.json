@@ -11,7 +11,8 @@
       "dev.kizuna.meridian.medical.WornGameTest",
       "dev.kizuna.meridian.medical.PaceGameTest",
       "dev.kizuna.meridian.medical.BrokenLimbGameTest",
-      "dev.kizuna.meridian.medical.MedicineCaseGameTest"
+      "dev.kizuna.meridian.medical.MedicineCaseGameTest",
+      "dev.kizuna.meridian.medical.MedicalInspectGameTest"
     ]
   },
   "depends": {

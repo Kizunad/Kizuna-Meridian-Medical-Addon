@@ -56,19 +56,24 @@ final class MedicalBody {
 
     /** 这个实体的身体；没有被任何宿主认领时为空。 */
     static Optional<Bound> inspect(LivingEntity entity) {
-        String requestId = UUID.randomUUID().toString();
-        HealthHostRequest request = HealthHostRequest.newBuilder().setProtocolVersion(1).setRequestId(requestId)
-                .setSubjectId(entity.getStringUUID()).setInspect(true).build();
+        // 走宿主的进程内查询：同样结清到当前世界时钟、同一份身体，不再编字节、整份校验、再解回来。
+        String subjectId = entity.getStringUUID();
         Bound found = null;
         for (BodyHealthHost host : hosts) {
-            HealthHostResponse response = exchange(host, request);
-            if (response.hasUnbound()) {
+            Optional<BodySnapshot> body;
+            try {
+                body = host.inspect(subjectId);
+            } catch (BodyHealthHost.Rejected rejected) {
+                // 和原来收到 failure 回复同样分两类：「这会儿答不出」跳过这一次，其余当作宿主拒绝。
+                throw refused(rejected.code());
+            }
+            if (body.isEmpty()) {
                 continue;
             }
             if (found != null) {
-                throw new IllegalStateException("身体宿主重复认领：" + entity.getStringUUID());
+                throw new IllegalStateException("身体宿主重复认领：" + subjectId);
             }
-            found = new Bound(host, response.getBody());
+            found = new Bound(host, body.get());
         }
         return Optional.ofNullable(found);
     }
@@ -118,13 +123,17 @@ final class MedicalBody {
             throw new IllegalStateException("身体宿主响应身份不匹配");
         }
         if (response.hasFailure()) {
-            FailureCode code = response.getFailure().getCode();
-            if (UNAVAILABLE.contains(code)) {
-                throw new Unavailable(code);
-            }
-            throw new IllegalStateException("身体宿主拒绝：" + code);
+            throw refused(response.getFailure().getCode());
         }
         return response;
+    }
+
+    private static RuntimeException refused(FailureCode code) {
+        // 宿主拒绝不当作未绑定，免得失败以后还扣了东西。
+        if (UNAVAILABLE.contains(code)) {
+            return new Unavailable(code);
+        }
+        return new IllegalStateException("身体宿主拒绝：" + code);
     }
 
     /** 宿主这会儿答不出这具身体；调用方跳过这一次，下回再查。 */
