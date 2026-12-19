@@ -1,7 +1,6 @@
 package dev.kizuna.meridian.medical;
 
 import dev.kizuna.meridian.healing.fabric.HealingFabric;
-import dev.kizuna.meridian.protocol.HealthHostProtobuf;
 import dev.kizuna.meridian.protocol.MeridianProtocol;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.BodySnapshot;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.HealthTarget;
@@ -116,9 +115,8 @@ final class MedicalBody {
     }
 
     private static HealthHostResponse exchange(BodyHealthHost host, HealthHostRequest request) {
-        // 宿主拒绝不当作未绑定，免得失败以后还扣了东西。
-        HealthHostResponse response = HealthHostProtobuf.decodeResponse(
-                host.exchange(HealthHostProtobuf.encodeRequest(request)));
+        // 走宿主的进程内对象入口，整份身体不再编字节、解开；请求号和拒绝照旧核，拒绝不当作未绑定。
+        HealthHostResponse response = host.handle(request);
         if (!response.getRequestId().equals(request.getRequestId())) {
             throw new IllegalStateException("身体宿主响应身份不匹配");
         }

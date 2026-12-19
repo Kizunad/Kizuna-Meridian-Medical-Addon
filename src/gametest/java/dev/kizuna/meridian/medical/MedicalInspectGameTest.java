@@ -29,6 +29,9 @@ public final class MedicalInspectGameTest {
     private static final int SETTLE_TICKS = 20;
     private static final int WARMUP = 20;
     private static final int READS = 100;
+    private static final int WRITES = 40;
+    private static final String LIMB = "left_thigh";
+    private static final double RESTORED_HP = 2;
 
     @GameTest(maxTicks = TIMEOUT)
     public void medicalReadMatchesTheByteRoundTripOfTheSameTick(GameTestHelper context) {
@@ -91,6 +94,83 @@ public final class MedicalInspectGameTest {
                 context.succeed();
             });
         });
+    }
+
+    @GameTest(maxTicks = TIMEOUT)
+    public void medicalWritesMatchTheByteEntry(GameTestHelper context) {
+        // 打断、拉回各交一次：走对象入口的和只给字节入口的，改的字段、版本步进、这一处的 HP 都相同。
+        LivingEntity direct = context.spawn(EntityTypes.VILLAGER, new BlockPos(2, 2, 2));
+        LivingEntity bytes = context.spawn(EntityTypes.VILLAGER, new BlockPos(5, 2, 5));
+        context.runAfterDelay(SETTLE_TICKS, () -> {
+            int[] handled = new int[1];
+            for (boolean restore : new boolean[] {false, true}) {
+                var byObject = write(direct, restore, host -> counting(host, handled));
+                var byBytes = write(bytes, restore, host -> host::exchange);
+                String step = restore ? "拉回" : "打断";
+                context.assertTrue(!changed(byObject.before(), byObject.after()).isEmpty(), step + "什么都没改");
+                context.assertTrue(changed(byObject.before(), byObject.after())
+                        .equals(changed(byBytes.before(), byBytes.after())), step + "改的字段不同："
+                        + changed(byObject.before(), byObject.after()) + " / " + changed(byBytes.before(), byBytes.after()));
+                context.assertTrue(byObject.after().getRevision() - byObject.before().getRevision()
+                        == byBytes.after().getRevision() - byBytes.before().getRevision(), step + "的版本步进不同");
+                context.assertTrue(CareTargets.hp(byObject.after()).get(LIMB)
+                        .equals(CareTargets.hp(byBytes.after()).get(LIMB)), step + "后的 HP 不同");
+            }
+            context.assertTrue(handled[0] == 2, "两次提交都该走对象入口，实际 " + handled[0]);
+            long[] objectNanos = new long[WRITES];
+            long[] byteNanos = new long[WRITES];
+            for (int index = 0; index < WRITES; index++) {
+                boolean restore = index % 2 == 1;
+                objectNanos[index] = write(direct, restore, host -> host).nanos();
+                byteNanos[index] = write(bytes, restore, host -> host::exchange).nanos();
+            }
+            LoggerFactory.getLogger("meridian_medical_test").info(
+                    "MEDWRITE-BENCH object[ms] median={} p90={} bytes[ms] median={} p90={}",
+                    ms(objectNanos, 50), ms(objectNanos, 90), ms(byteNanos, 50), ms(byteNanos, 90));
+            direct.discard();
+            bytes.discard();
+            context.succeed();
+        });
+    }
+
+    private record Written(BodySnapshot before, BodySnapshot after, long nanos) {
+    }
+
+    private static Written write(LivingEntity entity, boolean restore,
+                                 java.util.function.UnaryOperator<BodyHealthHost> entry) {
+        // 读身体不计时，只量一次提交（含提交后的血条同步，两边都有）。
+        MedicalBody.Bound bound = MedicalBody.inspect(entity).orElseThrow();
+        var through = new MedicalBody.Bound(entry.apply(bound.host()), bound.body());
+        long start = System.nanoTime();
+        BodySnapshot after = restore ? MedicalBody.restorePart(entity, through, LIMB, RESTORED_HP)
+                : MedicalBody.breakPart(entity, through, LIMB);
+        return new Written(bound.body(), after, System.nanoTime() - start);
+    }
+
+    private static BodyHealthHost counting(BodyHealthHost inner, int[] handled) {
+        return new BodyHealthHost() {
+            @Override
+            public byte[] exchange(byte[] request) {
+                throw new IllegalStateException("写身体走了字节入口");
+            }
+
+            @Override
+            public HealthHostResponse handle(HealthHostRequest request) {
+                handled[0]++;
+                return inner.handle(request);
+            }
+        };
+    }
+
+    /** 两份身体之间变了哪些字段；两个人体质可以不同，比变了什么、不比绝对值。 */
+    private static java.util.Set<String> changed(BodySnapshot before, BodySnapshot after) {
+        var names = new java.util.TreeSet<String>();
+        for (var field : BodySnapshot.getDescriptor().getFields()) {
+            if (!before.getField(field).equals(after.getField(field))) {
+                names.add(field.getName());
+            }
+        }
+        return names;
     }
 
     private record Old(BodyHealthHost host, BodySnapshot body) {
