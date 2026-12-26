@@ -25,7 +25,8 @@
     "meridian_human_host": "*",
     "kizuna_players_animation": "*",
     "backpack_storage_3d": "*",
-    "bs3d_gear": "*"
+    "bs3d_gear": "*",
+    "meridian_sounds": "*"
   },
   "entrypoints": {
     "main": [
