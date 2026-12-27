@@ -1,6 +1,5 @@
 package dev.kizuna.meridian.medical.clienttest;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.kizuna.meridian.medical.BrokenLimbs;
 import dev.kizuna.meridian.medical.LimbGait;
 import dev.kizuna.meridian.medical.SceneBodies;
@@ -9,9 +8,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
@@ -47,8 +44,6 @@ public final class BrokenLimbScenes implements FabricClientGameTest {
     /** 面朝 +Z 时左手在 +X 一侧、右手在 -X 一侧：机位放在伤的那一侧。 */
     private static final int LEFT = 1;
     private static final int RIGHT = -1;
-    private static final int WIDTH = 960;
-    private static final int TALL = 540;
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -166,7 +161,7 @@ public final class BrokenLimbScenes implements FabricClientGameTest {
         context.waitTick();
         context.runOnClient(client -> {
             aim(client, offset);
-            capture(client, dir.resolve(String.format("%s-%03d.png", segment, frame.getAndIncrement())));
+            ClientFrames.capture(client, dir.resolve(String.format("%s-%03d.png", segment, frame.getAndIncrement())));
         });
     }
 
@@ -174,35 +169,6 @@ public final class BrokenLimbScenes implements FabricClientGameTest {
     private static void aim(Minecraft client, double offset) {
         var player = client.player.position();
         SideCamera.look(new Vec3(player.x + offset, player.y + CAMERA_HEIGHT, player.z), player.add(0, CAMERA_HEIGHT, 0));
-    }
-
-    /** 和 Story 的录像截帧一个做法：按指定尺寸重画一遍当前画面再存图，世界不多走一刻。 */
-    private static void capture(Minecraft client, Path path) {
-        var renderer = client.gameRenderer;
-        var window = client.getWindow();
-        int shownWidth = window.getWidth();
-        int shownHeight = window.getHeight();
-        var target = renderer.mainRenderTarget();
-        try {
-            window.setWidth(WIDTH);
-            window.setHeight(TALL);
-            target.resize(WIDTH, TALL);
-            renderer.update(DeltaTracker.ONE);
-            renderer.extract(DeltaTracker.ONE, true /* renderLevel */);
-            renderer.render(DeltaTracker.ONE, true /* renderLevel */);
-            RenderSystem.getDevice().createCommandEncoder().submit();
-            Screenshot.takeScreenshot(target, image -> {
-                try (image) {
-                    image.writeToFile(path);
-                } catch (IOException error) {
-                    throw new UncheckedIOException(error);
-                }
-            });
-        } finally {
-            window.setWidth(shownWidth);
-            window.setHeight(shownHeight);
-            target.resize(shownWidth, shownHeight);
-        }
     }
 
     private static void breakPart(ClientGameTestContext context, TestServerContext host, String partId) {

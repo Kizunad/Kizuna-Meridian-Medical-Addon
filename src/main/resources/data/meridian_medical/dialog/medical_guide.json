@@ -73,6 +73,28 @@
     {
       "type": "minecraft:item",
       "item": {
+        "id": "meridian_medical:plaster",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/plaster"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.plaster",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.plaster.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
         "id": "meridian_medical:splint",
         "components": {
           "minecraft:item_model": "meridian_medical:guide/splint"
@@ -87,6 +109,226 @@
             },
             {
               "translate": "item.meridian_medical.splint.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:tourniquet",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/tourniquet"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.tourniquet",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.tourniquet.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:arm_sling",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/arm_sling"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.arm_sling",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.arm_sling.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:crutch",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/crutch"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.crutch",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.crutch.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:eye_ointment",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/eye_ointment"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.eye_ointment",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.eye_ointment.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:antidote_powder",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/antidote_powder"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.antidote_powder",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.antidote_powder.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:snakebite_tonic",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/snakebite_tonic"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.snakebite_tonic",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.snakebite_tonic.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:stasis_pill",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/stasis_pill"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.stasis_pill",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.stasis_pill.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:eyepatch_left",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/eyepatch_left"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.eyepatch_left",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.eyepatch_left.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:eyepatch_right",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/eyepatch_right"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.eyepatch_right",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.eyepatch_right.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_medical:blindfold",
+        "components": {
+          "minecraft:item_model": "meridian_medical:guide/blindfold"
+        }
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_medical.blindfold",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_medical.blindfold.description"
             }
           ]
         }

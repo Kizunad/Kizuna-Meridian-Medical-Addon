@@ -8,7 +8,7 @@
     "sources": "https://github.com/Kizunad/Kizuna-Meridian-Medical-Addon",
     "issues": "https://github.com/Kizunad/Kizuna-Meridian-Medical-Addon/issues"
   },
-  "description": "Cloth strips, bandages and wound salve speed up natural healing of a wounded part; a splint sets a broken limb.\n布条、绷带、金疮药让受伤的一处自然回血更快；夹板把断了的手脚接回来。",
+  "description": "Cloth strips, bandages and wound salve speed up natural healing of a wounded part; a splint sets a broken limb; antidotes and stasis pills treat poison and internal injuries.\n布条、绷带、金疮药、膏药让受伤的一处自然回血更快；夹板把断了的手脚接回来；内服的药解毒、治内伤。",
   "icon": "assets/meridian_medical/icon.png",
   "authors": [
     "Kizunad"
@@ -23,7 +23,9 @@
     "meridian_vanilla_healing": "*",
     "meridian_vanilla_damage": "*",
     "meridian_human_host": "*",
+    "meridian_technique": "*",
     "kizuna_players_animation": "*",
+    "kizuna_players_animation_mobs": "*",
     "backpack_storage_3d": "*",
     "bs3d_gear": "*",
     "meridian_sounds": "*"
@@ -44,7 +46,8 @@
   ],
   "custom": {
     "bs3d:item_registries": [
-      "bs3d/medical/worn.txtpb"
+      "bs3d/medical/worn.txtpb",
+      "bs3d/medical/eyewear.txtpb"
     ]
   }
 }

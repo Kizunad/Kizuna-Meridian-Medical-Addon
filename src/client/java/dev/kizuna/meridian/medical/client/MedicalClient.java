@@ -2,6 +2,7 @@ package dev.kizuna.meridian.medical.client;
 
 import dev.kizuna.meridian.medical.MedicalMod;
 import dev.kizuna.meridian.medical.RemedyItem;
+import dev.kizuna.playeranimation.client.MobHeldItems;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
@@ -26,6 +27,8 @@ public final class MedicalClient implements ClientModInitializer {
     public void onInitializeClient() {
         HudElementRegistry.addLast(MedicalMod.id("use_progress"), (graphics, deltaTracker) -> render(graphics));
         BrokenLimbMotion.register();
+        SalveMarks.register();
+        MobHeldItems.register(HandProps::held);
     }
 
     private static void render(GuiGraphicsExtractor graphics) {

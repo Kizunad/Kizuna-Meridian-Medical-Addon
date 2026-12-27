@@ -17,9 +17,11 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 身上缠着、绑着的东西是 BS3D 的穿戴物：每种 × 每个部位一个只在身上的类型（清单 bs3d/medical/worn.txtpb，
@@ -37,7 +39,7 @@ public final class MedicalWear {
     private static final String REMEDY = "remedy";
     private static final String REMOVABLE_AT = "removable_at";
     /** 同一段上夹板时挡住的甲层：上臂连身甲（身甲带袖段）也挡，其余只挡那一段的甲。 */
-    private static final Map<String, List<String>> SPLINT_EXCLUDES = Map.ofEntries(
+    static final Map<String, List<String>> SPLINT_EXCLUDES = Map.ofEntries(
             Map.entry("left_upper_arm", List.of("armor_arms", "armor_body")),
             Map.entry("right_upper_arm", List.of("armor_arms", "armor_body")),
             Map.entry("left_forearm", List.of("armor_arms")), Map.entry("right_forearm", List.of("armor_arms")),
@@ -50,13 +52,14 @@ public final class MedicalWear {
     static final List<String> WRAP_PARTS = List.of("head", "neck", "chest", "abdomen", "pelvis",
             "left_upper_arm", "right_upper_arm", "left_forearm", "right_forearm", "left_hand", "right_hand",
             "left_thigh", "right_thigh", "left_lower_leg", "right_lower_leg", "left_foot", "right_foot");
+    private static final String EYES_LAYER = "eyes";
     private static boolean syncing;
 
     private MedicalWear() {
         // 只有静态入口。
     }
 
-    /** 物品登记之后调用：每个身上类型交给 BS3D 时由这里决定取下的提示；取下的一律消耗掉。 */
+    /** 物品登记之后调用：每个身上类型交给 BS3D 时由这里决定取下的提示；取下的除吊臂带外都消耗掉。 */
     static void register() {
         for (Remedy remedy : Remedy.wrapped()) {
             for (String partId : WRAP_PARTS) {
@@ -66,40 +69,78 @@ public final class MedicalWear {
         for (String partId : SPLINT_EXCLUDES.keySet()) {
             WearableRemoval.register(type(Remedy.SPLINT, partId), HANDLER);
         }
+        for (String partId : List.of(ArmSlings.LEFT, ArmSlings.RIGHT)) {
+            WearableRemoval.register(type(Remedy.ARM_SLING, partId), HANDLER);
+        }
+        for (String cover : EyeCovers.IDS) {
+            WearableRemoval.register(type(Remedy.EYE_OINTMENT, cover), HANDLER);
+        }
+        for (String partId : Tourniquets.LIMBS.keySet()) {
+            WearableRemoval.register(type(Remedy.TOURNIQUET, partId), HANDLER);
+        }
     }
 
     private static final WearableRemoval.Handler HANDLER = new WearableRemoval.Handler() {
         @Override
         public WearableRemoval.Warning warning(ItemStack worn) {
             Optional<Entry> entry = entry(worn);
-            if (entry.isEmpty()) {
+            if (entry.isEmpty() || entry.get().remedy() == Remedy.TOURNIQUET
+                    || entry.get().remedy() == Remedy.ARM_SLING) {
+                // 止血带、吊臂带随时能取，取下没有坏处，不用先问。
                 return null;
             }
-            String key = entry.get().remedy() == Remedy.SPLINT
-                    ? "meridian_medical.worn.confirm.splint" : "meridian_medical.worn.confirm.wrap";
+            String key = "meridian_medical.worn.confirm." + switch (entry.get().remedy()) {
+                case SPLINT -> "splint";
+                case PLASTER -> "plaster";
+                case EYE_OINTMENT -> "eye";
+                default -> "wrap";
+            };
             return new WearableRemoval.Warning(key, entry.get().removableAt());
         }
 
         @Override
         public ItemStack takenOff(ItemStack worn) {
-            // 用上身的都消耗掉，夹板也不回背包（用户 12-11 定）。
-            return ItemStack.EMPTY;
+            // 用上身的都消耗掉，夹板也不回背包（用户 12-11 定）；只有吊臂带是整块布，取下退回。
+            // 眼罩、蒙眼布也退回，但 BS3D 不许这里交出穿戴物，由 MedicalCare 发现摘下以后还。
+            boolean sling = entry(worn).filter(entry -> entry.remedy() == Remedy.ARM_SLING).isPresent();
+            return sling ? new ItemStack(MedicalItems.item(Remedy.ARM_SLING)) : ItemStack.EMPTY;
         }
     };
 
     /** 这种、这个部位的身上类型；没有这个部位的类型（比如眼）时为空，那一处就只记状态、不上身。 */
     static Optional<Identifier> typeFor(Remedy remedy, String partId) {
-        boolean known = remedy == Remedy.SPLINT ? SPLINT_EXCLUDES.containsKey(partId)
-                : Remedy.wrapped().contains(remedy) && WRAP_PARTS.contains(partId);
+        boolean known = switch (remedy) {
+            case SPLINT -> SPLINT_EXCLUDES.containsKey(partId);
+            case TOURNIQUET -> Tourniquets.LIMBS.containsKey(partId);
+            case EYE_OINTMENT -> EyeCovers.IDS.contains(partId);
+            case ARM_SLING -> partId.equals(ArmSlings.LEFT) || partId.equals(ArmSlings.RIGHT);
+            default -> Remedy.wrapped().contains(remedy) && WRAP_PARTS.contains(partId);
+        };
         return known ? Optional.of(type(remedy, partId)) : Optional.empty();
     }
 
     static Identifier type(Remedy remedy, String partId) {
+        if (remedy == Remedy.EYE_OINTMENT) {
+            // 敷着药时换上的那件眼罩、蒙眼布：样子和真的一样，只是摘下要先提示。
+            return MedicalMod.id("worn_" + partId);
+        }
         return MedicalMod.id("worn_" + remedy.id() + "_" + partId);
     }
 
     static String layer(Remedy remedy, String partId) {
-        return "kizuna_medical:" + (remedy == Remedy.SPLINT ? "splint/" : "wrap/") + partId;
+        if (remedy == Remedy.ARM_SLING) {
+            // 左右共一层：一次只吊一条手臂。
+            return "kizuna_medical:sling";
+        }
+        if (remedy == Remedy.EYE_OINTMENT) {
+            return EYES_LAYER;
+        }
+        return "kizuna_medical:" + switch (remedy) {
+            case SPLINT -> "splint/";
+            case TOURNIQUET -> "tourniquet/";
+            case PLASTER -> "plaster/";
+            default -> "wrap/";
+        } + partId;
     }
 
     /**
@@ -130,14 +171,16 @@ public final class MedicalWear {
             List<Found> found = worn(player);
             List<Found> keep = new ArrayList<>();
             List<String> remove = new ArrayList<>();
+            List<ItemStack> returned = new ArrayList<>();
             List<Found> rewrite = new ArrayList<>();
             for (Found item : found) {
-                Optional<CareState.Worn> wanted = state.worn().stream()
+                Optional<CareState.Worn> wanted = state.items().stream()
                         .filter(entry -> entry.partId().equals(item.entry().partId())
                                 && entry.remedy() == item.entry().remedy())
                         .findFirst();
                 if (wanted.isEmpty()) {
                     remove.add(item.id());
+                    reusable(item.entry()).ifPresent(returned::add);
                 } else {
                     keep.add(item);
                     if (wanted.get().removableAt() != item.entry().removableAt()) {
@@ -149,7 +192,9 @@ public final class MedicalWear {
             if (!remove.isEmpty() || !rewrite.isEmpty()) {
                 write(player, remove, rewrite);
             }
-            for (CareState.Worn wanted : state.worn()) {
+            // 换了一件盖眼的、死后留着物品栏而状态清了：能再用的还给人。
+            returned.forEach(player.getInventory()::placeItemBackInInventory);
+            for (CareState.Worn wanted : state.items()) {
                 boolean present = keep.stream().anyMatch(item -> item.entry().partId().equals(wanted.partId())
                         && item.entry().remedy() == wanted.remedy());
                 Optional<Identifier> type = typeFor(wanted.remedy(), wanted.partId());
@@ -167,12 +212,12 @@ public final class MedicalWear {
      * 只看有身上类型的；正在对的时候不算。
      */
     static List<CareState.Worn> takenOffByPlayer(ServerPlayer player, CareState state) {
-        if (syncing || !player.isAlive() || state.worn().isEmpty()) {
+        if (syncing || !player.isAlive() || state.items().isEmpty()) {
             return List.of();
         }
         List<Found> found = worn(player);
         List<CareState.Worn> missing = new ArrayList<>();
-        for (CareState.Worn wanted : state.worn()) {
+        for (CareState.Worn wanted : state.items()) {
             if (typeFor(wanted.remedy(), wanted.partId()).isEmpty()) {
                 continue;
             }
@@ -184,6 +229,97 @@ public final class MedicalWear {
         }
         return missing;
     }
+
+    /** 取下还能再用的那几件，还给人的真物品；其余用掉了，为空。 */
+    private static Optional<ItemStack> reusable(Entry entry) {
+        return switch (entry.remedy()) {
+            case ARM_SLING -> Optional.of(new ItemStack(MedicalItems.item(Remedy.ARM_SLING)));
+            case EYE_OINTMENT -> Optional.of(WearableItems.create(EyeCovers.item(entry.partId())));
+            default -> Optional.empty();
+        };
+    }
+
+    /**
+     * 敷这只眼要用哪件盖，挑不出来或戴不上时给出原因（提示的翻译键）。戴着的合用就用戴着的，
+     * 不然从原版物品栏里挑；眼部被护目镜这类占着时戴不上。
+     */
+    static EyeCover eyeCover(ServerPlayer player, String organId, CareState care, Set<String> hurt) {
+        Optional<Real> real = realCover(player);
+        String current = care.eyeCover().isEmpty() ? real.map(Real::cover).orElse("") : care.eyeCover();
+        Set<String> carried = new HashSet<>();
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            coverId(player.getInventory().getItem(slot)).ifPresent(carried::add);
+        }
+        Optional<String> chosen = EyeCovers.cover(organId, care, hurt, current, carried);
+        if (chosen.isEmpty()) {
+            return new EyeCover("", "meridian_medical.message.need_eye_cover");
+        }
+        // 眼部空着才要问戴不戴得上；已经戴着一件的，换下来就有位置。
+        if (current.isEmpty() && InventoryAccess.wearRefusal(player,
+                WearableItems.create(type(Remedy.EYE_OINTMENT, chosen.get())), EYES_LAYER).isPresent()) {
+            return new EyeCover("", "meridian_medical.message.eye_blocked");
+        }
+        return new EyeCover(chosen.get(), "");
+    }
+
+    /** 盖眼用哪件；refusal 不空就是盖不了的原因。 */
+    record EyeCover(String cover, String refusal) {}
+
+    /**
+     * 把真的眼罩、蒙眼布收走，腾出眼部：接着写外治状态时 {@link #sync} 会戴上敷药用的那一件。
+     * 戴着的正是要用的就收它；戴着别的就还回背包，再从物品栏里扣一件。
+     */
+    static void takeRealCover(ServerPlayer player, CareState care, String cover) {
+        if (care.eyeCover().equals(cover)) {
+            return;
+        }
+        Optional<Real> real = realCover(player);
+        real.ifPresent(worn -> write(player, List.of(worn.id()), List.of()));
+        if (real.isPresent() && real.get().cover().equals(cover)) {
+            return;
+        }
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (coverId(stack).filter(cover::equals).isPresent()) {
+                player.getInventory().removeItem(slot, 1);
+                break;
+            }
+        }
+        real.ifPresent(worn -> player.getInventory().placeItemBackInInventory(worn.stack()));
+    }
+
+    /** 摘下的那件眼罩、蒙眼布，还给人的真物品。 */
+    static ItemStack eyeCoverItem(String cover) {
+        return WearableItems.create(EyeCovers.item(cover));
+    }
+
+    private static Optional<Real> realCover(ServerPlayer player) {
+        for (WornWearable worn : ((PlayerStorage) player).bs3d$getInventory().getWornWearablesList()) {
+            ItemStack stack = StackCodec.decode(worn.getStackNbt(), player.registryAccess());
+            Optional<String> cover = coverId(stack);
+            if (cover.isPresent()) {
+                return Optional.of(new Real(worn.getId(), cover.get(), stack));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** 眼部戴着自己的哪件眼罩、蒙眼布；没戴、戴的是敷着药那件时是空的。 */
+    static String ownEyeCover(ServerPlayer player) {
+        return realCover(player).map(Real::cover).orElse("");
+    }
+
+    /** 这一件是不是真的眼罩、蒙眼布；是哪件。 */
+    private static Optional<String> coverId(ItemStack stack) {
+        var type = stack.isEmpty() ? null : WearableItems.definition(stack);
+        if (type == null) {
+            return Optional.empty();
+        }
+        return EyeCovers.IDS.stream().filter(id -> EyeCovers.item(id).equals(type.id())).findFirst();
+    }
+
+    /** 自己戴上的眼罩、蒙眼布。 */
+    private record Real(String id, String cover, ItemStack stack) {}
 
     private static void putOn(ServerPlayer player, Identifier type, Entry entry) {
         ItemStack stack = WearableItems.create(type);
@@ -221,6 +357,12 @@ public final class MedicalWear {
         storage.bs3d$setInventory(next.build());
     }
 
+    /** 在穿戴栈上记下是哪件、缠在哪、哪一刻起能取下。 */
+    static void mark(ItemStack stack, CareState.Worn worn) {
+        Entry entry = new Entry(worn.partId(), worn.remedy(), worn.removableAt());
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, root -> root.put(DATA_KEY, entry.tag()));
+    }
+
     /** 身上医疗的那几件（按 BS3D 存档解出的副本）。 */
     private static List<Found> worn(ServerPlayer player) {
         List<Found> result = new ArrayList<>();
@@ -231,7 +373,7 @@ public final class MedicalWear {
         return result;
     }
 
-    private static Optional<Entry> entry(ItemStack stack) {
+    static Optional<Entry> entry(ItemStack stack) {
         var type = WearableItems.definition(stack);
         if (type == null || !type.id().getNamespace().equals(MedicalMod.MOD_ID)) {
             return Optional.empty();
@@ -248,7 +390,7 @@ public final class MedicalWear {
         });
     }
 
-    private record Entry(String partId, Remedy remedy, long removableAt) {
+    record Entry(String partId, Remedy remedy, long removableAt) {
         String layer() {
             return MedicalWear.layer(remedy, partId);
         }

@@ -28,7 +28,10 @@ dependencies {
     compileOnly('dev.kizuna.meridian.vanilla:fabric') { transitive = false }
     compileOnly('dev.kizuna.meridian.vanilla:server') { transitive = false }
     compileOnly('dev.kizuna:kizuna-players-animation') { transitive = false }
+    compileOnly('dev.kizuna:kizuna-players-animation-mobs-addon') { transitive = false }
     compileOnly('dev.kizuna.meridian.human:fabric') { transitive = false }
+    compileOnly('dev.kizuna.meridian.human:server') { transitive = false }
+    compileOnly files(kizunaWorkspace.artifact('technique', 'fabric', false))
     compileOnly('dev.kizuna.backpack3d:server') { transitive = false }
     // 配置写在 TOML，安装 JAR 自带解析库；版本目录条目是 Provider，嵌套声明单独写。
     implementation libs.tomlj
@@ -74,6 +77,7 @@ dependencies {
     gametestImplementation('dev.kizuna.meridian.vanilla:fabric') { transitive = false }
     gametestImplementation('dev.kizuna.meridian.vanilla:server') { transitive = false }
     gametestImplementation('dev.kizuna.backpack3d:server') { transitive = false }
+    gametestImplementation files(kizunaWorkspace.artifact('technique', 'shared', false))
     gametestImplementation files(kizunaWorkspace.artifact('technique', 'fabric', false).path
             .replace('.jar', '-test-fixtures.jar'))
 }
@@ -91,6 +95,8 @@ loom {
             runDir providers.gradleProperty('gametestRunDir').getOrElse('build/gametest')
             vmArg '-Dfabric-api.gametest'
             vmArg '-Dfabric-api.gametest.report-file=build/gametest-results.xml'
+            // 箭留在身上默认关着，测试和实拍要用到它。
+            vmArg '-Dmeridian_human_host.arrows_lodge=true'
             if (providers.gradleProperty('gametestFilter').isPresent()) {
                 vmArg "-Dfabric-api.gametest.filter=${providers.gradleProperty('gametestFilter').get()}"
             }
@@ -102,10 +108,12 @@ loom {
             runDir providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest')
             vmArg '-Dfabric.client.gametest'
             vmArg '-Dfabric.client.gametest.modid=meridian_medical_clienttest'
+            vmArg '-Dmeridian_human_host.arrows_lodge=true'
             if (providers.gradleProperty('clienttestScene').isPresent()) {
                 vmArg "-Dmeridian_medical.clienttest.scene=${providers.gradleProperty('clienttestScene').get()}"
             }
-            programArgs '--width', '1280', '--height', '720'
+            // 名字定死：默认皮肤由名字算出，这个名字是短袖的 alex，手臂上的伤才看得清。
+            programArgs '--width', '1280', '--height', '720', '--username', 'Patient'
         }
     }
 }

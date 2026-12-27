@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "meridian_medical:cloth_strip",
+    "minecraft:honeycomb",
+    "#meridian_medical:salve_herbs"
+  ],
+  "result": {
+    "id": "meridian_medical:plaster"
+  }
+}

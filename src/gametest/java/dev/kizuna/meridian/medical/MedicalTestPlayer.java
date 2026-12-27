@@ -1,13 +1,17 @@
 package dev.kizuna.meridian.medical;
 
 import com.mojang.authlib.GameProfile;
+import dev.kizuna.meridian.healing.fabric.HealingFabric;
 import dev.kizuna.meridian.healing.fabric.InjuryEffects;
 import dev.kizuna.meridian.healing.injury.InjurySign;
 import dev.kizuna.meridian.protocol.HealthHostProtobuf;
 import dev.kizuna.meridian.protocol.MeridianProtocol;
 import dev.kizuna.meridian.protocol.pb.BodyMessages.BodySnapshot;
+import dev.kizuna.meridian.protocol.pb.BodyMessages.HealthTarget;
 import dev.kizuna.meridian.protocol.pb.HealthHostMessages.HealthHostRequest;
 import dev.kizuna.meridian.protocol.pb.HealthHostMessages.HealthHostResponse;
+import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageBody;
+import dev.kizuna.meridian.protocol.pb.HealthMessages.DamageKind;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.BodyCommand;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.ExertTissue;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.ExertTissues;
@@ -51,6 +55,8 @@ final class MedicalTestPlayer implements AutoCloseable {
     /** 玩家进服后 3 秒无敌（原版出生保护），伤害要等它过去。 */
     static final int SPAWN_GRACE_TICKS = 70;
     private static final int NAME_ID_LENGTH = 8;
+    private static final int AIM_TRIES = 4000;
+    static final long SEED_STEP = 0x9E3779B97F4A7C15L;
     private static final Set<String> ARM_PARTS = Set.of("left_upper_arm", "left_forearm", "left_hand",
             "right_upper_arm", "right_forearm", "right_hand");
     /**
@@ -101,6 +107,55 @@ final class MedicalTestPlayer implements AutoCloseable {
         var source = player.level().damageSources().generic();
         VanillaDamageFabric.damageDirect(new VanillaDamageFabric.DirectDamage(player, source, partId, hp))
                 .orElseThrow();
+    }
+
+    /**
+     * 走原版受伤入口、落在指定部位的一下：整份剂量都进身体，打穿了照常溢到别处（{@link #hit} 会裁到该处剩余 HP）。
+     * 落点由目标自己的随机数选，先试出落在这处的随机种子再打。
+     */
+    void strike(String partId, double hp) {
+        var source = player.level().damageSources().generic();
+        for (int attempt = 0; attempt < AIM_TRIES; attempt++) {
+            // 挨着的种子抽出来的头一个数也挨着，得打散了试，不然有的部位永远轮不到。
+            long seed = attempt * SEED_STEP;
+            player.getRandom().setSeed(seed);
+            if (VanillaDamageFabric.aimedPart(player, source).filter(partId::equals).isEmpty()) {
+                continue;
+            }
+            double before = hp(partId);
+            player.getRandom().setSeed(seed);
+            player.invulnerableTime = 0;
+            player.hurtServer(player.level(), source, (float) VanillaDamageFabric.preferences().vanillaHp(hp));
+            if (hp(partId) >= before) {
+                throw new IllegalStateException("这一下没落在 " + partId);
+            }
+            return;
+        }
+        throw new IllegalStateException("试不出落在 " + partId + " 的随机种子");
+    }
+
+    double eyeHp(String organId) {
+        return body().getOrganStatesList().stream().filter(organ -> organ.getId().equals(organId))
+                .findFirst().orElseThrow().getHp();
+    }
+
+    /** 直接打在一只眼上，剂量就是器官 HP。 */
+    void hurtEye(String organId, double hp) {
+        BodySnapshot body = body();
+        String id = UUID.randomUUID().toString();
+        var damage = DamageBody.newBuilder().setSourceId("meridian_medical:test").setDamageHp(hp)
+                .setHit(HealthTarget.newBuilder().setOrganId(organId)).setDamageType("minecraft:generic")
+                .setKind(DamageKind.PIERCING);
+        RequestEnvelope envelope = RequestEnvelope.newBuilder().setProtocolVersion(MeridianProtocol.VERSION)
+                .setRequestId(id).setBodyCommand(BodyCommand.newBuilder().setBodyId(body.getId())
+                        .setExpectedRevision(body.getRevision()).setDamageBody(damage)).build();
+        HealthHostResponse response = MedicalBody.inspect(player).orElseThrow().host()
+                .handle(HealthHostRequest.newBuilder().setProtocolVersion(1).setRequestId(id)
+                        .setSubjectId(player.getStringUUID()).setEffect(envelope).build());
+        if (!response.hasBody()) {
+            throw new IllegalStateException("伤眼被拒绝：" + response);
+        }
+        HealingFabric.sync(player, response.getBody());
     }
 
     /** 测试里把一处直接补到 targetHp（经同一个可信入口）。 */

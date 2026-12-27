@@ -33,10 +33,19 @@ public final class CareTargets {
         if (body.getVitality().getDead()) {
             return Optional.empty();
         }
+        if (remedy.kind() == Remedy.Kind.TOURNIQUET) {
+            return Tourniquets.choose(body, care);
+        }
+        if (remedy.kind() == Remedy.Kind.SLING) {
+            return ArmSlings.choose(body, injury, care, mainArmLeft, brokenRatio);
+        }
+        if (remedy.kind() == Remedy.Kind.EYE) {
+            return EyeCovers.choose(body, care);
+        }
         if (remedy.kind() == Remedy.Kind.SPLINT) {
             return brokenLimb(body, injury, care, mainArmLeft, brokenRatio);
         }
-        return worstWound(body, care);
+        return worstWound(remedy, body, care);
     }
 
     /** 这一处现在还能不能用这件治：读条读满时再核一遍，读条中情况变了就不扣东西。 */
@@ -45,17 +54,35 @@ public final class CareTargets {
         if (body.getVitality().getDead()) {
             return false;
         }
+        if (remedy.kind() == Remedy.Kind.TOURNIQUET) {
+            return !care.tied().containsKey(partId);
+        }
+        if (remedy.kind() == Remedy.Kind.SLING) {
+            // 读条只有几秒，断臂不会自己好；只核还没吊着别的。
+            return care.slung().isEmpty();
+        }
+        if (remedy.kind() == Remedy.Kind.EYE) {
+            return EyeCovers.hurt(body).containsKey(partId) && EyeCovers.treatable(partId, care);
+        }
         double hp = hp(body).getOrDefault(partId, -1.0);
         double maximum = maxima(body).getOrDefault(partId, 0.0);
         if (remedy.kind() == Remedy.Kind.SPLINT) {
             return broken(hp, maximum, brokenRatio) && !care.setting().containsKey(partId);
         }
-        return hp > 0 && hp < maximum && !care.setting().containsKey(partId) && !dressed(partId, care);
+        return hp > 0 && hp < maximum && !care.setting().containsKey(partId) && !dressed(remedy, partId, care);
     }
 
-    /** 这一处已经包着：身上缠着一件包扎，或者回血加成还在算（金疮药不缠，只记加成）。包着的不再挑，免得一卷卷叠在同一处。 */
-    static boolean dressed(String partId, CareState care) {
-        return care.dressed().containsKey(partId) || care.worn(partId, false).isPresent();
+    /**
+     * 这一处已经包着：身上缠着一件包扎，或者回血加成还在算。包着的不再挑，免得一卷卷叠在同一处。
+     * 只抹了金疮药的那处，外面还能再缠一层布条或绷带。
+     */
+    static boolean dressed(Remedy remedy, String partId, CareState care) {
+        if (care.worn(partId, false).isPresent()) {
+            return true;
+        }
+        CareState.Dressed dressed = care.dressed().get(partId);
+        boolean overSalve = remedy == Remedy.CLOTH_STRIP || remedy == Remedy.BANDAGE;
+        return dressed != null && !(overSalve && dressed.salved());
     }
 
     public static Region region(String partId, InjuryConfig injury) {
@@ -91,14 +118,14 @@ public final class CareTargets {
         return hit;
     }
 
-    private static Optional<String> worstWound(BodySnapshot body, CareState care) {
+    private static Optional<String> worstWound(Remedy remedy, BodySnapshot body, CareState care) {
         // 掉了血（低于上限）、没归零、不在接骨中、还没包着；比例最低的那处，一样低时按构型顺序取先的。
         Map<String, Double> hp = hp(body);
         List<PartDefinition> wounded = new ArrayList<>();
         for (PartDefinition part : body.getStructure().getPartsList()) {
             double current = hp.getOrDefault(part.getId(), 0.0);
             if (current > 0 && current < part.getMaxHp() && !care.setting().containsKey(part.getId())
-                    && !dressed(part.getId(), care)) {
+                    && !dressed(remedy, part.getId(), care)) {
                 wounded.add(part);
             }
         }

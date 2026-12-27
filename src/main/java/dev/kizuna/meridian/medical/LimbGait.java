@@ -18,6 +18,12 @@ public record LimbGait(float leftArm, float rightArm, float leftLeg, float right
         return leftArm == 0 && rightArm == 0 && leftLeg == 0 && rightLeg == 0;
     }
 
+    /** 拄着拐：两条腿各剩 share 那么跛，手臂不变。 */
+    public LimbGait onCrutch(double share) {
+        return new LimbGait(leftArm, rightArm, Math.round(leftLeg * share * STEP) / STEP,
+                Math.round(rightLeg * share * STEP) / STEP);
+    }
+
     /** 断肢还有多少力气（0 到 1，常人无伤不累是 1，可以超过）时有多重。 */
     public static float severity(double control) {
         double raw = 1 - CONTROL_WEIGHT * Math.clamp(control, 0, 1);

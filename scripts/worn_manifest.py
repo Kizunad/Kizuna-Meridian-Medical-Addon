@@ -1,6 +1,6 @@
 """生成身上医疗穿戴物的 BS3D 清单 src/main/resources/bs3d/medical/worn.txtpb 和物品名（中英语言文件里 item.meridian_medical.worn_*）。
 
-每种（布条、绷带缠；夹板绑）× 每个部位一个只在身上的类型，ID、层、互斥层和 MedicalWear.java 里的表一致；
+每种（布条、绷带缠；膏药贴；夹板绑）× 每个部位一个只在身上的类型，ID、层、互斥层和 MedicalWear.java 里的表一致；
 模型 bs3d/medical/models/<类型路径>.bbmodel 有了才写 asset，没有的只登记、不画。
 
     python3 scripts/worn_manifest.py          # 重写
@@ -49,31 +49,50 @@ SPLINT_EXCLUDES["pelvis"] = ["armor_legs"]
 # 包扎物：(类型, 层, 中文名格式, 英文名格式)，{part} 填部位名
 REMEDIES = [("cloth_strip", "wrap", "布条（{part}）", "Cloth Strip on {part}"),
             ("bandage", "wrap", "绷带（{part}）", "Bandage on {part}"),
-            ("splint", "splint", "夹板（{part}）", "Splint on {part}")]
+            ("plaster", "plaster", "膏药（{part}）", "Medicated Plaster on {part}"),
+            ("splint", "splint", "夹板（{part}）", "Splint on {part}"),
+            ("tourniquet", "tourniquet", "止血带（{part}）", "Tourniquet on {part}"),
+            ("arm_sling", "sling", "吊臂带（{part}）", "Arm Sling on {part}")]
+SLING_PARTS = {"left_forearm": ("左臂", "left arm"), "right_forearm": ("右臂", "right arm")}
+# 敷明目膏时盖眼的：和真的眼罩、蒙眼布同一个模型、同一层，只是摘下归医疗附属管
+EYE_COVERS = {"eyepatch_left": ("眼罩（左眼）", "Left Eyepatch"), "eyepatch_right": ("眼罩（右眼）", "Right Eyepatch"),
+              "blindfold": ("蒙眼布", "Blindfold")}
+TOURNIQUET_PARTS = ["left_upper_arm", "right_upper_arm", "left_thigh", "right_thigh"]
 
 
 def types():
     for remedy, layer, zh, en in REMEDIES:
-        parts = SPLINT_EXCLUDES if remedy == "splint" else WRAP_PARTS
+        parts = {"splint": SPLINT_EXCLUDES, "tourniquet": TOURNIQUET_PARTS, "arm_sling": SLING_PARTS}.get(remedy, WRAP_PARTS)
         for part in parts:
             bone, part_zh, part_en = PARTS[part]
-            yield {"path": f"worn_{remedy}_{part}", "layer": f"kizuna_medical:{layer}/{part}", "bone": bone,
+            sling = remedy == "arm_sling"
+            if sling:
+                part_zh, part_en = SLING_PARTS[part]
+            yield {"path": f"worn_{remedy}_{part}", "layer": "kizuna_medical:sling" if sling else f"kizuna_medical:{layer}/{part}",
+                   "strap": sling, "bone": bone,
                    "segment": SEGMENT[bone], "excludes": SPLINT_EXCLUDES.get(part, []) if remedy == "splint" else [],
                    "zh": zh.format(part=part_zh), "en": en.format(part=part_en)}
+    for cover, (zh, en) in EYE_COVERS.items():
+        yield {"path": f"worn_{cover}", "layer": "eyes", "strap": False, "bone": "head", "segment": SEGMENT["head"],
+               "excludes": [], "zh": zh, "en": en, "model": cover, "about": "eye_cover_worn"}
 
 
 def manifest():
-    lines = ["# 由 scripts/worn_manifest.py 生成，不要手改。身上的布条、绷带、夹板：只在身上，由医疗附属在治疗读满后穿上，",
-             "# 在 BS3D 的「脱掉」列表里取下（取下的提示见 MedicalWear，取下的都消耗掉）。", "version: 1"]
+    lines = ["# 由 scripts/worn_manifest.py 生成，不要手改。身上的布条、绷带、膏药、夹板、止血带：只在身上，由医疗附属在治疗读满后穿上，",
+             "# 在 BS3D 的「脱掉」列表里取下（取下的提示见 MedicalWear，除吊臂带、盖眼的以外取下都消耗掉）。", "version: 1"]
     for t in types():
         lines += ["items {", f'  id: "meridian_medical:{t["path"]}"',
-                  '  description_translation_key: "item.meridian_medical.worn.description"',
+                  f'  description_translation_key: "item.meridian_medical.{t.get("about", "worn")}.description"',
                   '  hidden_from_creative: true',
                   "  wearable {", f'    title: "{t["zh"]}"', f'    model: "meridian_medical:{t["path"]}"',
                   f'    slots {{ layer: "{t["layer"]}" bone: "{t["bone"]}" segment: "{t["segment"]}" }}']
+        if t["strap"]:
+            # 兜布跟前臂走，挂带跟胸走，算一件
+            lines.append(f'    slots {{ layer: "{t["layer"]}" bone: "chest" segment: "medicalChest" }}')
         lines += [f'    excludes: "{layer}"' for layer in t["excludes"]]
-        if (MODELS / f'{t["path"]}.bbmodel').exists():
-            lines.append(f'    asset {{ file: "models/{t["path"]}.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }}')
+        model = t.get("model", t["path"])
+        if (MODELS / f"{model}.bbmodel").exists():
+            lines.append(f'    asset {{ file: "models/{model}.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }}')
         lines += ["  }", "}"]
     return "\n".join(lines) + "\n"
 

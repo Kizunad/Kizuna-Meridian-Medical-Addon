@@ -1,0 +1,22 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:display_context",
+    "cases": [
+      {
+        "when": [
+          "thirdperson_lefthand",
+          "firstperson_lefthand"
+        ],
+        "model": {
+          "type": "minecraft:model",
+          "model": "meridian_medical:item/hand/eyepatch_left"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "meridian_medical:item/hand/eyepatch_right"
+    }
+  }
+}

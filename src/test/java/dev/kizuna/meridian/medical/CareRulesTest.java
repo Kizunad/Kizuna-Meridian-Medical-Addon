@@ -50,6 +50,20 @@ public class CareRulesTest {
     }
 
     @Test
+    public void onlyWrapsGoOverSalve() {
+        // 抹了金疮药的胸：布条、绷带还能缠上去；膏药、再抹一次药不行。缠上以后谁都不再挑它。
+        var body = body(Map.of("chest", 20.0));
+        CareState salved = CareState.EMPTY.dress("chest", 4, 500).salve("chest", 500);
+        assertEquals(Optional.of("chest"), choose(Remedy.BANDAGE, body, salved));
+        assertEquals(Optional.of("chest"), choose(Remedy.CLOTH_STRIP, body, salved));
+        assertEquals(Optional.empty(), choose(Remedy.PLASTER, body, salved));
+        assertEquals(Optional.empty(), choose(Remedy.WOUND_SALVE, body, salved));
+        CareState wrapped = salved.dress("chest", 3, 400).wear("chest", Remedy.BANDAGE, 100);
+        assertEquals(new CareState.Dressed(4, 500, 500), wrapped.dressed().get("chest"));
+        assertEquals(Optional.empty(), choose(Remedy.BANDAGE, body, wrapped));
+    }
+
+    @Test
     public void dressingSkipsPartsAlreadyDressed() {
         // 手 4/8 最重但缠着绷带，胸 30/40 的加成还在算（金疮药不缠）：都不再挑，挑腿；全都包着就挑不出。
         BodySnapshot body = body(Map.of("left_hand", 4.0, "chest", 30.0, "right_thigh", 20.0));

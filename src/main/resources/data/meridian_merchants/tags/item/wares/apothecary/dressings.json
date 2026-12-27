@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "meridian_medical:plaster",
+    "meridian_medical:tourniquet",
+    "meridian_medical:arm_sling",
+    "meridian_medical:crutch",
+    "#meridian_medical:eye_remedies",
+    "meridian_medical:snakebite_tonic",
+    "meridian_medical:antidote_powder",
+    "meridian_medical:stasis_pill"
+  ]
+}

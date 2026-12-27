@@ -45,7 +45,8 @@ public final class CareScenes implements FabricClientGameTest {
     private static final int WRAP_FRAMES = 16;
     private static final int SETTLE_TICKS = 40;
     private static final int SPAWN_GRACE_TICKS = 80;
-    private static final int ITEM_COUNT = 4;
+    /** 医疗页开头几格就是全部外治物。 */
+    private static final int ITEM_COUNT = Remedy.values().length;
     /** 原版创造栏面板的尺寸，居中摆；格子坐标从面板左上角算。 */
     private static final int CREATIVE_WIDTH = 195;
     private static final int CREATIVE_HEIGHT = 136;

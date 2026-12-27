@@ -1,6 +1,6 @@
 # Kizuna-Meridian-Medical-Addon
 
-经脉医疗附属，适用于 Minecraft Java 26.2：布条、绷带、金疮药让受伤的一处自然回血更快，夹板把断了的手脚接回来。见[文档首页](docs/wiki/Home.md)。
+经脉医疗附属，适用于 Minecraft Java 26.2：布条、绷带、金疮药、膏药让受伤的一处自然回血更快，夹板把断了的手脚接回来，内服的药解毒、治内伤。见[文档首页](docs/wiki/Home.md)。
 
 ## 构建与测试
 

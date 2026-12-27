@@ -1,0 +1,39 @@
+{
+  "parent": "meridian_medical:item/crutch_held",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        25,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        -3.8,
+        0.65
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        25,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        -3.8,
+        0.65
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  }
+}

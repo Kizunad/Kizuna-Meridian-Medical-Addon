@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "meridian_medical:eyepatch_left"
+  ],
+  "result": {
+    "id": "meridian_medical:eyepatch_right"
+  }
+}

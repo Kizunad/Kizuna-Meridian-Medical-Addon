@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "meridian_medical:wound_salve",
+    "minecraft:glow_berries"
+  ],
+  "result": {
+    "id": "meridian_medical:eye_ointment"
+  }
+}

@@ -16,19 +16,29 @@ import java.util.Set;
  * 旧文件缺的键启动时按随包默认补上并写回；拼错的键、类型不对、越界的值一律拒绝启动，不悄悄落回初值。
  */
 public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, double moveTolerance, Pace pace,
-                            Wear wear) {
+                            Wear wear, Tourniquet tourniquet, Crutch crutch, Sling sling, Eye eye) {
     public static final String FILE_NAME = "meridian-medical.toml";
     private static final String DEFAULT_RESOURCE = "/" + FILE_NAME;
-    private static final Set<String> ROOT_KEYS = Set.of("dressing", "splint", "use", "wear");
+    private static final Set<String> ROOT_KEYS = Set.of("dressing", "splint", "tourniquet", "crutch", "sling", "eye", "use",
+            "wear");
     private static final Set<String> DRESSING_KEYS = Set.of("multiplier", "seconds", "use_seconds");
     private static final Set<String> SPLINT_KEYS = Set.of("use_seconds", "broken_ratio", "restore_ratio",
             "setting_seconds", "rebreak_hit_hp", "rebreak_fall_blocks");
     private static final Set<String> USE_KEYS = Set.of("move_tolerance", "pace_minimum", "pace_maximum");
     private static final Set<String> WEAR_KEYS = Set.of("dressing_seconds_per_hp", "splint_seconds_per_hp",
             "min_seconds", "max_seconds");
+    private static final Set<String> TOURNIQUET_KEYS = Set.of("use_seconds", "seal_seconds", "safe_seconds",
+            "loss_hp_per_second");
+    private static final Set<String> SLING_KEYS = Set.of("use_seconds", "rebreak_multiplier");
+    private static final Set<String> EYE_KEYS = Set.of("use_seconds", "onset_seconds", "heal_seconds",
+            "smear_seconds");
+    private static final double MAX_REBREAK_MULTIPLIER = 10;
+    private static final Set<String> CRUTCH_KEYS = Set.of("limp_share", "speed_share");
+    private static final double MAX_LOSS_HP = 100;
     private static final double MAX_SECONDS_PER_HP = 600;
     private static final double MAX_MULTIPLIER = 20;
     private static final double MAX_SECONDS = 3600;
+    private static final double MAX_HEAL_SECONDS = 86400;
     private static final double MIN_USE_SECONDS = 0.5;
     private static final double MAX_USE_SECONDS = 30;
     private static final double MAX_REBREAK_HP = 1000;
@@ -58,6 +68,32 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
                 throw new IllegalArgumentException("医疗配置 splint.broken_ratio 必须小于 splint.restore_ratio");
             }
         }
+    }
+
+    /** 止血带：读条、多久之内挡住溢出、勒多久开始掉血（都是 tick）、过头以后每秒掉多少身体 HP。 */
+    public record Tourniquet(int useTicks, int sealTicks, int safeTicks, double lossHpPerSecond) {
+    }
+
+    /** 吊臂带：读条，吊着的手臂接骨中打回归零的门槛是 splint.rebreak_hit_hp 的几倍。 */
+    public record Sling(int useTicks, double rebreakMultiplier) {
+    }
+
+    /** 明目膏：读条，敷上多久才起效，一只眼从零养满要多久（含起效那段），摘下眼罩以后药印子留多久（都是 tick）。 */
+    public record Eye(int useTicks, int onsetTicks, int healTicks, int smearTicks) {
+        public Eye {
+            if (onsetTicks >= healTicks) {
+                throw new IllegalArgumentException("医疗配置 eye.onset_seconds 必须小于 eye.heal_seconds");
+            }
+        }
+
+        /** 起效以后，从零回满真正用来回血的时长。 */
+        public int regrowTicks() {
+            return healTicks - onsetTicks;
+        }
+    }
+
+    /** 拐杖：断腿剩几成跛、腿伤减掉的走速补回几成。 */
+    public record Crutch(double limpShare, double speedShare) {
     }
 
     /** 手速夹在这个范围里，1 是常人无伤不累。 */
@@ -93,6 +129,15 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
     public int useTicks(Remedy remedy) {
         if (remedy == Remedy.SPLINT) {
             return splint.useTicks();
+        }
+        if (remedy == Remedy.TOURNIQUET) {
+            return tourniquet.useTicks();
+        }
+        if (remedy == Remedy.ARM_SLING) {
+            return sling.useTicks();
+        }
+        if (remedy == Remedy.EYE_OINTMENT) {
+            return eye.useTicks();
         }
         return dressings.get(remedy).useTicks();
     }
@@ -135,6 +180,31 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
                 within("splint.rebreak_hit_hp", number(splintTable, "rebreak_hit_hp", "splint"), 0, MAX_REBREAK_HP),
                 within("splint.rebreak_fall_blocks", number(splintTable, "rebreak_fall_blocks", "splint"), 0,
                         MAX_FALL_BLOCKS));
+        TomlTable tied = table(toml, "tourniquet");
+        onlyKeys("tourniquet", tied, TOURNIQUET_KEYS);
+        Tourniquet tourniquet = new Tourniquet(
+                ticks("tourniquet.use_seconds", number(tied, "use_seconds", "tourniquet"), MIN_USE_SECONDS,
+                        MAX_USE_SECONDS),
+                ticks("tourniquet.seal_seconds", number(tied, "seal_seconds", "tourniquet"), 1, MAX_SECONDS),
+                ticks("tourniquet.safe_seconds", number(tied, "safe_seconds", "tourniquet"), 1, MAX_SECONDS),
+                within("tourniquet.loss_hp_per_second", number(tied, "loss_hp_per_second", "tourniquet"), 0,
+                        MAX_LOSS_HP));
+        TomlTable crutchTable = table(toml, "crutch");
+        onlyKeys("crutch", crutchTable, CRUTCH_KEYS);
+        Crutch crutch = new Crutch(open("crutch.limp_share", number(crutchTable, "limp_share", "crutch"), 0, 1),
+                open("crutch.speed_share", number(crutchTable, "speed_share", "crutch"), 0, 1));
+        TomlTable slingTable = table(toml, "sling");
+        onlyKeys("sling", slingTable, SLING_KEYS);
+        Sling sling = new Sling(ticks("sling.use_seconds", number(slingTable, "use_seconds", "sling"), MIN_USE_SECONDS,
+                MAX_USE_SECONDS), closed("sling.rebreak_multiplier",
+                number(slingTable, "rebreak_multiplier", "sling"), 1, MAX_REBREAK_MULTIPLIER));
+        TomlTable eyeTable = table(toml, "eye");
+        onlyKeys("eye", eyeTable, EYE_KEYS);
+        Eye eye = new Eye(ticks("eye.use_seconds", number(eyeTable, "use_seconds", "eye"), MIN_USE_SECONDS,
+                MAX_USE_SECONDS),
+                ticks("eye.onset_seconds", number(eyeTable, "onset_seconds", "eye"), 0, MAX_HEAL_SECONDS),
+                ticks("eye.heal_seconds", number(eyeTable, "heal_seconds", "eye"), 1, MAX_HEAL_SECONDS),
+                ticks("eye.smear_seconds", number(eyeTable, "smear_seconds", "eye"), 1, MAX_SECONDS));
         TomlTable use = table(toml, "use");
         onlyKeys("use", use, USE_KEYS);
         TomlTable wearTable = table(toml, "wear");
@@ -149,7 +219,8 @@ public record MedicalConfig(Map<Remedy, Dressing> dressings, Splint splint, doub
         // 下限 (0, 1]、上限 [1, 3]：常人的 1 总在范围里。
         Pace pace = new Pace(within("use.pace_minimum", number(use, "pace_minimum", "use"), 0, 1),
                 closed("use.pace_maximum", number(use, "pace_maximum", "use"), 1, MAX_PACE));
-        return new MedicalConfig(dressings, splint, number(use, "move_tolerance", "use"), pace, wear);
+        return new MedicalConfig(dressings, splint, number(use, "move_tolerance", "use"), pace, wear, tourniquet,
+                crutch, sling, eye);
     }
 
     private static TomlTable table(TomlTable parent, String key) {

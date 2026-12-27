@@ -3,6 +3,7 @@ package dev.kizuna.meridian.medical.client;
 import dev.kizuna.meridian.medical.BrokenLimbs;
 import dev.kizuna.meridian.medical.LimbGait;
 import dev.kizuna.meridian.medical.LimbSwing;
+import dev.kizuna.meridian.medical.Postures;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -86,7 +87,10 @@ public final class BrokenLimbMotion {
                 model.leftArm.zRot = (float) swing.leftZ(partial);
             }
         }
-        limp(model, state, gait);
+        if (Postures.crutchLeg(player).isEmpty()) {
+            // 拄着拐时，跛的样子已经画在拄拐的剪辑里。
+            limp(model, state, gait);
+        }
     }
 
     private static void limp(PlayerModel model, AvatarRenderState state, LimbGait gait) {

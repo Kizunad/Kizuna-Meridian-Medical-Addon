@@ -26,5 +26,25 @@
   "remedy.unsplint": {
     "subtitle": "subtitles.meridian_medical.remedy.unsplint",
     "sounds": [{"name": "meridian_sounds:body.splint.remove", "type": "event"}]
+  },
+  "remedy.plaster": {
+    "subtitle": "subtitles.meridian_medical.remedy.plaster",
+    "sounds": [{"name": "minecraft:block.honey_block.place", "type": "event", "volume": 0.7, "pitch": 1.1}]
+  },
+  "remedy.peel": {
+    "subtitle": "subtitles.meridian_medical.remedy.peel",
+    "sounds": [{"name": "minecraft:block.honey_block.break", "type": "event", "volume": 0.6, "pitch": 1.4}]
+  },
+  "remedy.pull_arrow": {
+    "subtitle": "subtitles.meridian_medical.remedy.pull_arrow",
+    "sounds": [{"name": "meridian_sounds:body.arrow.extract", "type": "event"}]
+  },
+  "remedy.tighten": {
+    "subtitle": "subtitles.meridian_medical.remedy.tighten",
+    "sounds": [{"name": "minecraft:item.lead.tied", "type": "event", "volume": 0.9, "pitch": 0.8}]
+  },
+  "remedy.tie_sling": {
+    "subtitle": "subtitles.meridian_medical.remedy.tie_sling",
+    "sounds": [{"name": "minecraft:item.armor.equip_leather", "type": "event", "volume": 0.8, "pitch": 0.9}]
   }
 }

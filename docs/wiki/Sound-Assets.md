@@ -2,15 +2,20 @@
 
 ## 声音
 
-全部指向原版声音事件，本仓不带音频文件，没有第三方音频许可要求（原版声音随游戏分发，不再分发）。
+指向声音库（`meridian_sounds`）或原版的声音事件，本仓不带音频文件；声音库的音频许可见该仓。
 
 | 事件 | 指向 | 何时播 | 音量 / 音高 |
 |---|---|---|---|
-| `remedy.tear` | 原版 `entity.sheep.shear` | 布条、绷带读条开始 | 0.6 / 1.4 |
-| `remedy.wrap` | 原版 `item.armor.equip_leather` | 读条 0.5 s 起每 0.75 s 一下 | 0.45 / 1.25 |
-| `remedy.salve` | 原版 `block.honey_block.slide` | 金疮药读条开始 | 0.6 / 1.3 |
-| `remedy.splint` | 原版 `block.bamboo_wood.place` | 夹板读满上好那一下 | 0.8 / 1.1 |
-| `remedy.bone_set` | 原版 `block.bone_block.break` | 夹板上好、接骨期满、重击打回 | 0.7 / 1.5 |
+| `remedy.tear` | 声音库 `body.cloth.tear` | 布条、绷带读条开始 | 由声音库定 |
+| `remedy.wrap` | 声音库 `body.bandage.wrap` | 读条 0.5 s 起每 0.75 s 一下 | 由声音库定 |
+| `remedy.salve` | 声音库 `body.salve.apply` | 金疮药读条开始 | 由声音库定 |
+| `remedy.plaster` | 原版 `block.honey_block.place` | 膏药读条开始 | 0.7 / 1.1 |
+| `remedy.tie_sling` | 原版 `item.armor.equip_leather` | 吊臂带读条读满，系好 | 0.8 / 0.9 |
+| `remedy.tighten` | 原版 `item.lead.tied` | 止血带读条读满，绞紧 | 0.9 / 0.8 |
+| `remedy.peel` | 原版 `block.honey_block.break` | 揭下膏药 | 0.6 / 1.4 |
+| `remedy.pull_arrow` | 声音库 `body.arrow.extract` | 拔出箭 | 由声音库定 |
+| `remedy.splint` | 声音库 `body.splint.fix` | 夹板读满上好那一下 | 由声音库定 |
+| `remedy.bone_set` | 声音库 `body.joint.reset` | 夹板上好、接骨期满、重击打回 | 由声音库定 |
 
 夹板读条开始也播 `remedy.wrap`。
 

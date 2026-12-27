@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "meridian_medical:cloth_strip",
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "meridian_medical:tourniquet"
+  }
+}

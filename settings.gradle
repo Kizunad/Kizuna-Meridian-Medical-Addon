@@ -25,6 +25,8 @@ kizunaWorkspace.includeSource('vanilla-damage', [
 ])
 // 外治动作由 PA 播放。
 kizunaWorkspace.includeSource('players-animation', ['': 'dev.kizuna:kizuna-players-animation'])
+// 生物给自己治伤的动作由 PA-Mobs 播放。
+kizunaWorkspace.includeSource('players-animation-mobs', ['': 'dev.kizuna:kizuna-players-animation-mobs-addon'])
 // 身上的包扎、夹板画在人体附属的共用显示部件上（客户端编译期读）。
 kizunaWorkspace.includeSource('human', [
         client: 'dev.kizuna.meridian.human:client',

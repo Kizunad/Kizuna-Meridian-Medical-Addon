@@ -1,0 +1,76 @@
+{
+ "textures": {
+  "0": "meridian_medical:item/hand/board_right",
+  "particle": "meridian_medical:item/hand/board_right"
+ },
+ "elements": [
+  {
+   "from": [
+    6.2,
+    4.3,
+    1
+   ],
+   "to": [
+    7,
+    7.7,
+    15
+   ],
+   "faces": {
+    "west": {
+     "uv": [
+      0.0,
+      0.0,
+      1.75,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "east": {
+     "uv": [
+      1.75,
+      0.0,
+      3.5,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "up": {
+     "uv": [
+      3.5,
+      0.0,
+      4.0,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "down": {
+     "uv": [
+      4.0,
+      0.0,
+      4.5,
+      7.0
+     ],
+     "texture": "#0"
+    },
+    "north": {
+     "uv": [
+      4.5,
+      0.0,
+      5.0,
+      1.75
+     ],
+     "texture": "#0"
+    },
+    "south": {
+     "uv": [
+      5.0,
+      0.0,
+      5.5,
+      1.75
+     ],
+     "texture": "#0"
+    }
+   }
+  }
+ ]
+}

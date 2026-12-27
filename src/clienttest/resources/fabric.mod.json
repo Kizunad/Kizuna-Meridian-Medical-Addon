@@ -9,7 +9,8 @@
       "dev.kizuna.meridian.medical.clienttest.WornScenes",
       "dev.kizuna.meridian.medical.clienttest.EnglishWarningScene",
       "dev.kizuna.meridian.medical.clienttest.WornMenuFitScene",
-      "dev.kizuna.meridian.medical.clienttest.BrokenLimbScenes"
+      "dev.kizuna.meridian.medical.clienttest.BrokenLimbScenes",
+      "dev.kizuna.meridian.medical.clienttest.WoundScenes"
     ]
   },
   "mixins": [

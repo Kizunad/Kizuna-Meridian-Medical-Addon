@@ -1,5 +1,5 @@
-# 由 scripts/worn_manifest.py 生成，不要手改。身上的布条、绷带、夹板：只在身上，由医疗附属在治疗读满后穿上，
-# 在 BS3D 的「脱掉」列表里取下（取下的提示见 MedicalWear，取下的都消耗掉）。
+# 由 scripts/worn_manifest.py 生成，不要手改。身上的布条、绷带、膏药、夹板、止血带：只在身上，由医疗附属在治疗读满后穿上，
+# 在 BS3D 的「脱掉」列表里取下（取下的提示见 MedicalWear，除吊臂带、盖眼的以外取下都消耗掉）。
 version: 1
 items {
   id: "meridian_medical:worn_cloth_strip_head"
@@ -376,6 +376,193 @@ items {
   }
 }
 items {
+  id: "meridian_medical:worn_plaster_head"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（头部）"
+    model: "meridian_medical:worn_plaster_head"
+    slots { layer: "kizuna_medical:plaster/head" bone: "head" segment: "medicalHead" }
+    asset { file: "models/worn_plaster_head.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_neck"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（颈部）"
+    model: "meridian_medical:worn_plaster_neck"
+    slots { layer: "kizuna_medical:plaster/neck" bone: "head" segment: "medicalHead" }
+    asset { file: "models/worn_plaster_neck.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_chest"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（胸部）"
+    model: "meridian_medical:worn_plaster_chest"
+    slots { layer: "kizuna_medical:plaster/chest" bone: "chest" segment: "medicalChest" }
+    asset { file: "models/worn_plaster_chest.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_abdomen"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（腹部）"
+    model: "meridian_medical:worn_plaster_abdomen"
+    slots { layer: "kizuna_medical:plaster/abdomen" bone: "waist" segment: "medicalWaist" }
+    asset { file: "models/worn_plaster_abdomen.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_pelvis"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（骨盆）"
+    model: "meridian_medical:worn_plaster_pelvis"
+    slots { layer: "kizuna_medical:plaster/pelvis" bone: "pelvis" segment: "medicalPelvis" }
+    asset { file: "models/worn_plaster_pelvis.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_left_upper_arm"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（左上臂）"
+    model: "meridian_medical:worn_plaster_left_upper_arm"
+    slots { layer: "kizuna_medical:plaster/left_upper_arm" bone: "l_upper_arm" segment: "medicalLeftUpperArm" }
+    asset { file: "models/worn_plaster_left_upper_arm.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_left_forearm"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（左前臂）"
+    model: "meridian_medical:worn_plaster_left_forearm"
+    slots { layer: "kizuna_medical:plaster/left_forearm" bone: "l_forearm" segment: "medicalLeftForearm" }
+    asset { file: "models/worn_plaster_left_forearm.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_left_hand"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（左手）"
+    model: "meridian_medical:worn_plaster_left_hand"
+    slots { layer: "kizuna_medical:plaster/left_hand" bone: "l_forearm" segment: "medicalLeftForearm" }
+    asset { file: "models/worn_plaster_left_hand.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_left_thigh"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（左大腿）"
+    model: "meridian_medical:worn_plaster_left_thigh"
+    slots { layer: "kizuna_medical:plaster/left_thigh" bone: "l_thigh" segment: "medicalLeftThigh" }
+    asset { file: "models/worn_plaster_left_thigh.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_left_lower_leg"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（左小腿）"
+    model: "meridian_medical:worn_plaster_left_lower_leg"
+    slots { layer: "kizuna_medical:plaster/left_lower_leg" bone: "l_shin" segment: "medicalLeftShin" }
+    asset { file: "models/worn_plaster_left_lower_leg.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_left_foot"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（左脚）"
+    model: "meridian_medical:worn_plaster_left_foot"
+    slots { layer: "kizuna_medical:plaster/left_foot" bone: "l_foot" segment: "medicalLeftFoot" }
+    asset { file: "models/worn_plaster_left_foot.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_right_upper_arm"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（右上臂）"
+    model: "meridian_medical:worn_plaster_right_upper_arm"
+    slots { layer: "kizuna_medical:plaster/right_upper_arm" bone: "r_upper_arm" segment: "medicalRightUpperArm" }
+    asset { file: "models/worn_plaster_right_upper_arm.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_right_forearm"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（右前臂）"
+    model: "meridian_medical:worn_plaster_right_forearm"
+    slots { layer: "kizuna_medical:plaster/right_forearm" bone: "r_forearm" segment: "medicalRightForearm" }
+    asset { file: "models/worn_plaster_right_forearm.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_right_hand"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（右手）"
+    model: "meridian_medical:worn_plaster_right_hand"
+    slots { layer: "kizuna_medical:plaster/right_hand" bone: "r_forearm" segment: "medicalRightForearm" }
+    asset { file: "models/worn_plaster_right_hand.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_right_thigh"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（右大腿）"
+    model: "meridian_medical:worn_plaster_right_thigh"
+    slots { layer: "kizuna_medical:plaster/right_thigh" bone: "r_thigh" segment: "medicalRightThigh" }
+    asset { file: "models/worn_plaster_right_thigh.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_right_lower_leg"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（右小腿）"
+    model: "meridian_medical:worn_plaster_right_lower_leg"
+    slots { layer: "kizuna_medical:plaster/right_lower_leg" bone: "r_shin" segment: "medicalRightShin" }
+    asset { file: "models/worn_plaster_right_lower_leg.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_plaster_right_foot"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "膏药（右脚）"
+    model: "meridian_medical:worn_plaster_right_foot"
+    slots { layer: "kizuna_medical:plaster/right_foot" bone: "r_foot" segment: "medicalRightFoot" }
+    asset { file: "models/worn_plaster_right_foot.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
   id: "meridian_medical:worn_splint_left_upper_arm"
   description_translation_key: "item.meridian_medical.worn.description"
   hidden_from_creative: true
@@ -531,5 +718,106 @@ items {
     slots { layer: "kizuna_medical:splint/pelvis" bone: "pelvis" segment: "medicalPelvis" }
     excludes: "armor_legs"
     asset { file: "models/worn_splint_pelvis.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_tourniquet_left_upper_arm"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "止血带（左上臂）"
+    model: "meridian_medical:worn_tourniquet_left_upper_arm"
+    slots { layer: "kizuna_medical:tourniquet/left_upper_arm" bone: "l_upper_arm" segment: "medicalLeftUpperArm" }
+    asset { file: "models/worn_tourniquet_left_upper_arm.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_tourniquet_right_upper_arm"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "止血带（右上臂）"
+    model: "meridian_medical:worn_tourniquet_right_upper_arm"
+    slots { layer: "kizuna_medical:tourniquet/right_upper_arm" bone: "r_upper_arm" segment: "medicalRightUpperArm" }
+    asset { file: "models/worn_tourniquet_right_upper_arm.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_tourniquet_left_thigh"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "止血带（左大腿）"
+    model: "meridian_medical:worn_tourniquet_left_thigh"
+    slots { layer: "kizuna_medical:tourniquet/left_thigh" bone: "l_thigh" segment: "medicalLeftThigh" }
+    asset { file: "models/worn_tourniquet_left_thigh.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_tourniquet_right_thigh"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "止血带（右大腿）"
+    model: "meridian_medical:worn_tourniquet_right_thigh"
+    slots { layer: "kizuna_medical:tourniquet/right_thigh" bone: "r_thigh" segment: "medicalRightThigh" }
+    asset { file: "models/worn_tourniquet_right_thigh.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_arm_sling_left_forearm"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "吊臂带（左臂）"
+    model: "meridian_medical:worn_arm_sling_left_forearm"
+    slots { layer: "kizuna_medical:sling" bone: "l_forearm" segment: "medicalLeftForearm" }
+    slots { layer: "kizuna_medical:sling" bone: "chest" segment: "medicalChest" }
+    asset { file: "models/worn_arm_sling_left_forearm.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_arm_sling_right_forearm"
+  description_translation_key: "item.meridian_medical.worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "吊臂带（右臂）"
+    model: "meridian_medical:worn_arm_sling_right_forearm"
+    slots { layer: "kizuna_medical:sling" bone: "r_forearm" segment: "medicalRightForearm" }
+    slots { layer: "kizuna_medical:sling" bone: "chest" segment: "medicalChest" }
+    asset { file: "models/worn_arm_sling_right_forearm.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_eyepatch_left"
+  description_translation_key: "item.meridian_medical.eye_cover_worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "眼罩（左眼）"
+    model: "meridian_medical:worn_eyepatch_left"
+    slots { layer: "eyes" bone: "head" segment: "medicalHead" }
+    asset { file: "models/eyepatch_left.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_eyepatch_right"
+  description_translation_key: "item.meridian_medical.eye_cover_worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "眼罩（右眼）"
+    model: "meridian_medical:worn_eyepatch_right"
+    slots { layer: "eyes" bone: "head" segment: "medicalHead" }
+    asset { file: "models/eyepatch_right.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:worn_blindfold"
+  description_translation_key: "item.meridian_medical.eye_cover_worn.description"
+  hidden_from_creative: true
+  wearable {
+    title: "蒙眼布"
+    model: "meridian_medical:worn_blindfold"
+    slots { layer: "eyes" bone: "head" segment: "medicalHead" }
+    asset { file: "models/blindfold.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
   }
 }

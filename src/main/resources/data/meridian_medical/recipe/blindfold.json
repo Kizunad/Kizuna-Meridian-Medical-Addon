@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "meridian_medical:cloth_strip",
+    "meridian_medical:cloth_strip"
+  ],
+  "result": {
+    "id": "meridian_medical:blindfold"
+  }
+}

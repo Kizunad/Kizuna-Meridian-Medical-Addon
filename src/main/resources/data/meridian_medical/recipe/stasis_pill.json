@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:honeycomb",
+    "minecraft:poppy",
+    "#meridian_medical:salve_herbs"
+  ],
+  "result": {
+    "id": "meridian_medical:stasis_pill"
+  }
+}

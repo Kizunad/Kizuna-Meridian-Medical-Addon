@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:glass_bottle",
+    "minecraft:spider_eye",
+    "#meridian_medical:salve_herbs"
+  ],
+  "result": {
+    "id": "meridian_medical:snakebite_tonic"
+  }
+}

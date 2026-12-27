@@ -17,6 +17,7 @@ public final class MedicalMod implements ModInitializer {
         MedicalBody.bindHosts();
         MedicalCare.register();
         MedicalWear.register();
+        GearCover.register();
         BrokenLimbs.register();
     }
 

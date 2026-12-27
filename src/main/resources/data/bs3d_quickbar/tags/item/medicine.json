@@ -4,6 +4,13 @@
     "meridian_medical:cloth_strip",
     "meridian_medical:bandage",
     "meridian_medical:wound_salve",
-    "meridian_medical:splint"
+    "meridian_medical:splint",
+    "meridian_medical:plaster",
+    "meridian_medical:tourniquet",
+    "meridian_medical:arm_sling",
+    "meridian_medical:eye_ointment",
+    "meridian_medical:antidote_powder",
+    "meridian_medical:snakebite_tonic",
+    "meridian_medical:stasis_pill"
   ]
 }

@@ -35,7 +35,7 @@ public final class PaceGameTest {
                 expect(context, MedicalCare.USE_TICKS.isSynced()
                                 && patient.player.getAttachedOrElse(MedicalCare.USE_TICKS, 0) == SPLINT_ONE_ARM,
                         "这次的时长要同步给本人，进度条才走得准");
-                float rate = patient.playRate("medical_splint_arm");
+                float rate = patient.playRate("medical_splint_arm_off");
                 expect(context, Math.abs(rate - SPLINT_ONE_ARM_RATE) < RATE_TOLERANCE,
                         "动作应当放慢到和读条一起走完，实际倍率 " + rate);
                 context.runAfterDelay(SPLINT_NORMAL + MARGIN, () -> {

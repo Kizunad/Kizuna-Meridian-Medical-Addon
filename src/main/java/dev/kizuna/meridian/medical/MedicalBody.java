@@ -19,6 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -30,6 +31,7 @@ import java.util.UUID;
  */
 final class MedicalBody {
     static final String SPLINT_SOURCE = "meridian_medical:splint";
+    static final String EYE_SOURCE = "meridian_medical:eye_ointment";
     static final String REBREAK_SOURCE = "meridian_medical:rebreak";
     private static final String REBREAK_TYPE = "meridian_medical:rebreak";
     /**
@@ -83,6 +85,16 @@ final class MedicalBody {
         HealBody heal = HealBody.newBuilder().setSourceId(SPLINT_SOURCE)
                 .addDoses(Healing.newBuilder().setTarget(HealthTarget.newBuilder().setPartId(partId))
                         .setHp(targetHp - current)).build();
+        BodySnapshot updated = submit(entity, bound, BodyCommand.newBuilder().setHealBody(heal));
+        HealingFabric.sync(entity, updated);
+        return updated;
+    }
+
+    /** 给几个器官各回这么多 HP（只回不扣，不超过上限由调用方保证）；归零的器官也能回。 */
+    static BodySnapshot healOrgans(LivingEntity entity, Bound bound, Map<String, Double> doses) {
+        HealBody.Builder heal = HealBody.newBuilder().setSourceId(EYE_SOURCE);
+        doses.forEach((organId, hp) -> heal.addDoses(Healing.newBuilder()
+                .setTarget(HealthTarget.newBuilder().setOrganId(organId)).setHp(hp)));
         BodySnapshot updated = submit(entity, bound, BodyCommand.newBuilder().setHealBody(heal));
         HealingFabric.sync(entity, updated);
         return updated;

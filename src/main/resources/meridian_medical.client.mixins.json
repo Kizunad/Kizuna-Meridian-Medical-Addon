@@ -4,6 +4,7 @@
   "package": "dev.kizuna.meridian.medical.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "HandPropsMixin",
     "PlayerModelMixin"
   ],
   "injectors": {

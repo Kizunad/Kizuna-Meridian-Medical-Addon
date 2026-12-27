@@ -1,9 +1,14 @@
 package dev.kizuna.meridian.medical;
 
+import dev.kizuna.meridian.healing.fabric.InjuryEffects;
 import dev.kizuna.meridian.protocol.pb.MeridianMessages.FailureCode;
+import dev.kizuna.meridian.technique.fabric.world.TechniqueWeaponBinds;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.UUID;
 
@@ -64,6 +69,106 @@ public final class BrokenLimbGameTest {
                 expect(context, gait.rightLeg() == 0 && gait.leftArm() == 0 && gait.rightArm() == 0,
                         "只有左腿该跛，实际 " + gait);
                 finish(context, patient);
+            });
+        });
+    }
+
+    @GameTest(maxTicks = TIMEOUT)
+    public void armSlingStopsTheSwingAndHoldsThatHand(GameTestHelper context) {
+        // 左前臂打断：吊上以后左臂不甩，占着的是副手（惯用右手）；放下来又甩、手也松开。
+        MedicalTestPlayer patient = new MedicalTestPlayer(context, SPOT);
+        context.runAfterDelay(MedicalTestPlayer.SPAWN_GRACE_TICKS, () -> {
+            patient.hit("left_forearm", 12);
+            context.runAfterDelay(SECOND_TICKS, () -> {
+                expect(context, BrokenLimbs.of(patient.player).leftArm() >= LimbGait.MINIMUM, "断臂应当在甩");
+                patient.use(Remedy.ARM_SLING, 1);
+                expect(context, patient.player.isUsingItem(), "断了手臂，应当能挂吊臂带");
+                context.runAfterDelay(MedicalMod.config().sling().useTicks() * 3, () -> {
+                    expect(context, MedicalCare.stateOf(patient.player).slung().equals("left_forearm"),
+                            "没吊上左臂：" + MedicalCare.stateOf(patient.player));
+                    expect(context, BrokenLimbs.of(patient.player).leftArm() == 0, "吊着的手臂不该再甩");
+                    expect(context, ArmSlings.holds(patient.player, InteractionHand.OFF_HAND)
+                            && !ArmSlings.holds(patient.player, InteractionHand.MAIN_HAND), "只该占着左手");
+                    expect(context, TechniqueWeaponBinds.locked(patient.player, InteractionHand.OFF_HAND)
+                            && !TechniqueWeaponBinds.locked(patient.player, InteractionHand.MAIN_HAND),
+                            "功法那边应当拦下吊着的手、放行另一只手");
+                    MedicalCare.putState(patient.player, MedicalCare.stateOf(patient.player).sling(""));
+                    context.runAfterDelay(SECOND_TICKS, () -> {
+                        expect(context, BrokenLimbs.of(patient.player).leftArm() >= LimbGait.MINIMUM
+                                && !ArmSlings.holds(patient.player, InteractionHand.OFF_HAND), "放下来应当复原");
+                        finish(context, patient);
+                    });
+                });
+            });
+        });
+    }
+
+    @GameTest(maxTicks = TIMEOUT)
+    public void slungArmKeepsSettingThroughAHitThatVoidsAnUnslungOne(GameTestHelper context) {
+        // 右前臂接骨中，同一下 8 点（过了 7，不到 10.5）：吊着的打光了拉回一成、接骨还在；放下来再挨同一下就作废。
+        // 吊着挨 11 点也作废。
+        MedicalTestPlayer patient = new MedicalTestPlayer(context, SPOT);
+        String arm = "right_forearm";
+        context.runAfterDelay(MedicalTestPlayer.SPAWN_GRACE_TICKS, () -> {
+            patient.hit(arm, 12);
+            splint(context, patient, arm);
+            double restored = patient.hp(arm);
+            MedicalCare.putState(patient.player, MedicalCare.stateOf(patient.player).sling(arm));
+            double chest = patient.hp("chest");
+            patient.strike(arm, 8);
+            context.runAfterDelay(SECOND_TICKS, () -> {
+                expect(context, MedicalCare.stateOf(patient.player).setting().containsKey(arm)
+                        && Math.abs(patient.hp(arm) - restored) < 0.01, "吊着的手臂挨 8 点，接骨应当继续、拉回一成："
+                        + patient.hp(arm) + " " + MedicalCare.stateOf(patient.player));
+                expect(context, patient.hp("chest") < chest, "溢到躯干的伤害应当照算");
+                MedicalCare.putState(patient.player, MedicalCare.stateOf(patient.player).sling(""));
+                patient.strike(arm, 8);
+                context.runAfterDelay(SECOND_TICKS, () -> {
+                    expect(context, !MedicalCare.stateOf(patient.player).setting().containsKey(arm)
+                            && patient.hp(arm) == 0, "没吊着，同一下应当作废");
+                    splint(context, patient, arm);
+                    MedicalCare.putState(patient.player, MedicalCare.stateOf(patient.player).sling(arm));
+                    patient.strike(arm, 11);
+                    context.runAfterDelay(SECOND_TICKS, () -> {
+                        expect(context, !MedicalCare.stateOf(patient.player).setting().containsKey(arm)
+                                && patient.hp(arm) == 0, "到了门槛，吊着也应当作废");
+                        finish(context, patient);
+                    });
+                });
+            });
+        });
+    }
+
+    @GameTest(maxTicks = TIMEOUT)
+    public void crutchHalvesOneBrokenLegButNotTwo(GameTestHelper context) {
+        // 左大腿打断：拿上拐杖，跛行减半、走速升一半的缺口，跑照旧被拦；收起来复原。右腿也断了，拐杖不管用。
+        MedicalTestPlayer patient = new MedicalTestPlayer(context, SPOT);
+        context.runAfterDelay(MedicalTestPlayer.SPAWN_GRACE_TICKS, () -> {
+            double healthy = patient.player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+            patient.hit("left_thigh", 25);
+            context.runAfterDelay(SECOND_TICKS, () -> {
+                float limp = BrokenLimbs.of(patient.player).leftLeg();
+                double slow = patient.player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+                expect(context, limp >= LimbGait.MINIMUM && slow < healthy, "断腿应当又跛又慢：" + limp + " " + slow);
+                patient.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Crutches.item()));
+                context.runAfterDelay(SECOND_TICKS, () -> {
+                    double share = MedicalMod.config().crutch().speedShare();
+                    double aided = patient.player.getAttributeValue(Attributes.MOVEMENT_SPEED);
+                    expect(context, Math.abs(BrokenLimbs.of(patient.player).leftLeg()
+                                    - limp * MedicalMod.config().crutch().limpShare()) < 0.011,
+                            "拄拐应当跛得轻一半：" + limp + " → " + BrokenLimbs.of(patient.player));
+                    expect(context, Math.abs(aided - (slow + (healthy - slow) * share)) < 1e-4,
+                            "走速应当补回一半：" + healthy + " " + slow + " " + aided);
+                    expect(context, InjuryEffects.blocksSprint(patient.player), "拄拐也不能跑");
+                    patient.hit("right_thigh", 25);
+                    context.runAfterDelay(SECOND_TICKS, () -> {
+                        expect(context, BrokenLimbs.of(patient.player).rightLeg() >= LimbGait.MINIMUM
+                                        && Math.abs(patient.player.getAttributeValue(Attributes.MOVEMENT_SPEED)
+                                        - slow) < 1e-4,
+                                "两条腿都断了，拐杖不该管用：" + BrokenLimbs.of(patient.player));
+                        finish(context, patient);
+                    });
+                });
             });
         });
     }

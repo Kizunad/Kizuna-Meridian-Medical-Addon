@@ -7,9 +7,13 @@
     "fabric-gametest": [
       "dev.kizuna.meridian.medical.SplintGameTest",
       "dev.kizuna.meridian.medical.DressingGameTest",
+      "dev.kizuna.meridian.medical.MedicineGameTest",
+      "dev.kizuna.meridian.medical.EyeOintmentGameTest",
       "dev.kizuna.meridian.medical.RefusalGameTest",
       "dev.kizuna.meridian.medical.WornGameTest",
       "dev.kizuna.meridian.medical.PaceGameTest",
+      "dev.kizuna.meridian.medical.SelfCareGameTest",
+      "dev.kizuna.meridian.medical.CareMotionGameTest",
       "dev.kizuna.meridian.medical.BrokenLimbGameTest",
       "dev.kizuna.meridian.medical.MedicineCaseGameTest",
       "dev.kizuna.meridian.medical.MedicalInspectGameTest"

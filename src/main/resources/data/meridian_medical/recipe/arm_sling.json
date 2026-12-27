@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "meridian_medical:cloth_strip"
+  },
+  "pattern": [
+    "C C",
+    "CCC"
+  ],
+  "result": {
+    "id": "meridian_medical:arm_sling"
+  }
+}

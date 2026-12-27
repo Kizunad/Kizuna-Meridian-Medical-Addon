@@ -25,7 +25,7 @@ import java.util.Set;
 
 /**
  * 断了没上夹板的肢体：手臂甩、腿跛。服务端每秒按身体算一次姿势通道 {@link LimbGait}，同步给所有看得见的客户端。
- * 「断」和夹板一个口径：这一处 HP 不高于上限的 broken_ratio，且不在接骨中；接骨中被打回零又算断。
+ * 吊着吊臂带的手臂不甩。「断」和夹板一个口径：这一处 HP 不高于上限的 broken_ratio，且不在接骨中；接骨中被打回零又算断。
  * 手臂看「臂 + 手」两组，腿看腿组里 left_/right_ 开头的部位；骨盆断了两条腿都跛。
  * 轻重按这条肢体还能发力的肌肉算：每块取力量、爆发、耐力和基础值之比的平均再乘动作速度曲线（和读条手速同一算法），
  * 整条肢体取平均；越没力气甩得越狠、跛得越重。伤势、疲劳、成长和增减益已由 Framework 算进这三项。
@@ -63,6 +63,14 @@ public final class BrokenLimbs {
         }
         LimbGait gait = bound.map(found -> compute(found.body(), HealingFabric.config().injury(),
                 MedicalCare.care(player), MedicalMod.config().splint().brokenRatio())).orElse(LimbGait.NONE);
+        Optional<String> leg = Crutches.held(player) && bound.isPresent()
+                ? oneLegDown(gait, MedicalCare.care(player), HealingFabric.config().injury()) : Optional.empty();
+        boolean helping = leg.isPresent();
+        Crutches.project(player, helping);
+        Postures.leg(player, leg);
+        if (helping) {
+            gait = gait.onCrutch(MedicalMod.config().crutch().limpShare());
+        }
         if (gait.equals(of(player))) {
             return;
         }
@@ -71,6 +79,14 @@ public final class BrokenLimbs {
         } else {
             player.setAttached(GAIT, gait);
         }
+    }
+
+    /** 恰好一条腿断了或在接骨：是哪条（left、right）。骨盆断了两条腿都跛，不算。 */
+    static Optional<String> oneLegDown(LimbGait gait, CareState care, InjuryConfig injury) {
+        List<String> legs = injury.parts().get(InjuryGroup.LEG);
+        boolean left = gait.leftLeg() > 0 || side(legs, LEFT).stream().anyMatch(care.setting()::containsKey);
+        boolean right = gait.rightLeg() > 0 || side(legs, RIGHT).stream().anyMatch(care.setting()::containsKey);
+        return left == right ? Optional.empty() : Optional.of(CareMotion.side(left));
     }
 
     static LimbGait compute(BodyMessages.BodySnapshot message, InjuryConfig injury, CareState care,
@@ -85,8 +101,8 @@ public final class BrokenLimbs {
         boolean hip = anyLoose(Set.copyOf(parts.get(InjuryGroup.HIP)), hp, maxima, care, brokenRatio);
         BodySnapshot body = BodyProtobuf.fromMessage(message);
         return new LimbGait(
-                severity(anyLoose(leftArm, hp, maxima, care, brokenRatio), body, leftArm),
-                severity(anyLoose(rightArm, hp, maxima, care, brokenRatio), body, rightArm),
+                severity(!care.slung().equals(ArmSlings.LEFT) && anyLoose(leftArm, hp, maxima, care, brokenRatio), body, leftArm),
+                severity(!care.slung().equals(ArmSlings.RIGHT) && anyLoose(rightArm, hp, maxima, care, brokenRatio), body, rightArm),
                 severity(hip || anyLoose(leftLeg, hp, maxima, care, brokenRatio), body, leftLeg),
                 severity(hip || anyLoose(rightLeg, hp, maxima, care, brokenRatio), body, rightLeg));
     }

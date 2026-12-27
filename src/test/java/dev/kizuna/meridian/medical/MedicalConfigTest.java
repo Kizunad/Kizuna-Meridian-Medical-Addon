@@ -43,6 +43,17 @@ public class MedicalConfigTest {
         assertEquals(15, config.wear().splintSecondsPerHp(), TOLERANCE);
         assertEquals(30 * 20, config.wear().minTicks());
         assertEquals(900 * 20, config.wear().maxTicks());
+        assertEquals(60, config.useTicks(Remedy.EYE_OINTMENT));
+        assertEquals(60 * 20, config.eye().onsetTicks());
+        assertEquals(24 * 60 * 20, config.eye().healTicks());
+        assertEquals(23 * 60 * 20, config.eye().regrowTicks());
+        assertEquals(60 * 20, config.eye().smearTicks());
+    }
+
+    @Test
+    public void eyeOintmentMustStartWorkingBeforeItFinishes() throws IOException {
+        String late = bundled().replace("onset_seconds = 60", "onset_seconds = 1440");
+        assertThrows(IllegalArgumentException.class, () -> MedicalConfig.parse(late));
     }
 
     @Test

@@ -1,0 +1,35 @@
+# 戴在眼上的：眼罩、蒙眼布。真物品，自己戴、自己摘，摘下退回；和护目镜同占 eyes 层，天然互斥。
+version: 1
+items {
+  id: "meridian_medical:eyepatch_left"
+  description_translation_key: "item.meridian_medical.eyepatch_left.description"
+  creative_tab: "meridian_medical:medical"
+  wearable {
+    title: "眼罩（左眼）"
+    model: "meridian_medical:eyepatch_left"
+    slots { layer: "eyes" bone: "head" segment: "medicalHead" }
+    asset { file: "models/eyepatch_left.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:eyepatch_right"
+  description_translation_key: "item.meridian_medical.eyepatch_right.description"
+  creative_tab: "meridian_medical:medical"
+  wearable {
+    title: "眼罩（右眼）"
+    model: "meridian_medical:eyepatch_right"
+    slots { layer: "eyes" bone: "head" segment: "medicalHead" }
+    asset { file: "models/eyepatch_right.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
+items {
+  id: "meridian_medical:blindfold"
+  description_translation_key: "item.meridian_medical.blindfold.description"
+  creative_tab: "meridian_medical:medical"
+  wearable {
+    title: "蒙眼布"
+    model: "meridian_medical:blindfold"
+    slots { layer: "eyes" bone: "head" segment: "medicalHead" }
+    asset { file: "models/blindfold.bbmodel" mode: MODEL_RENDER_MODE_RAW_SEGMENTS }
+  }
+}
